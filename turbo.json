@@ -3,10 +3,13 @@
 	"globalDependencies": ["**/.env.*local"],
 	"tasks": {
 		"build": {
-			"dependsOn": ["^build", "^db:generate"],
+			"dependsOn": ["^build", "db:generate", "^db:generate"],
 			"outputs": ["dist/**", ".next/**", "!.next/cache/**"]
 		},
 		"lint": {},
+		"test": {
+			"dependsOn": ["^build"]
+		},
 		"dev": {
 			"cache": false,
 			"persistent": true,

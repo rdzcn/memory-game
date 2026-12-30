@@ -11,8 +11,8 @@ import { GameEventHandler } from "./server/game-event-handler";
 const PORT = process.env.PORT || 4102;
 
 const ALLOWED_ORIGINS =
-	process.env.NODE_ENV === "development"
-		? ["http://localhost:3000"]
+	process.env.NODE_ENV !== "production"
+		? ["http://localhost:7070"]
 		: ["https://memorygame.ardinho.com", "https://api.ardinho.com"];
 
 const app = express();
@@ -24,7 +24,6 @@ app.use(
 		origin: ALLOWED_ORIGINS,
 	})
 );
-app.use(errorHandler);
 
 // ── Sub-router for /memory-game ─────────────────────────────
 const apiRouter = express.Router();
@@ -33,11 +32,11 @@ const apiRouter = express.Router();
 apiRouter.use(express.static("public"));
 
 // Health and debug routes
-apiRouter.get("/", (req, res) => {
+apiRouter.get("/", (_req, res) => {
 	res.send("✅ Memory Game API is running under /memory-game");
 });
 
-apiRouter.get("/health", (req, res) => {
+apiRouter.get("/health", (_req, res) => {
 	// TODO: Add actual health check logic here (database, etc.)
 	res.status(200).json({ status: "ok" });
 });
@@ -55,6 +54,9 @@ apiRouter.get("/debug", (req, res) => {
 // Mount the router at /memory-game
 app.use("/memory-game", apiRouter);
 
+// Express only routes errors to handlers registered after the routes
+app.use(errorHandler);
+
 // ── Socket.IO Setup ───────────────────────────────────────
 const server = createServer(app);
 
@@ -69,22 +71,18 @@ const io = new SocketIOServer(server, {
 const gamesController = new GamesController();
 const gameEventHandler = new GameEventHandler(io, gamesController);
 
-// Track active connections
-let onlineUsers = 0;
+const emitUserCount = () =>
+	io.emit("user-count", { count: io.of("/").sockets.size });
 
 // WebSocket connection
 io.on("connection", (socket) => {
 	console.log("User connected", socket.id);
-	onlineUsers++;
-	console.log("Number of online users:", onlineUsers);
 	gameEventHandler.handleConnection(socket);
-	io.emit("user-count", { count: onlineUsers });
+	emitUserCount();
 
 	socket.on("disconnect", () => {
 		console.log("User disconnected", socket.id);
-		onlineUsers--;
-		console.log("Number of online users:", onlineUsers);
-		io.emit("user-count", { count: onlineUsers });
+		emitUserCount();
 	});
 
 	socket.on("error", (err) => {

@@ -51,12 +51,14 @@ export function MemoryCard({
 								"rotate-y-180"
 							)}
 						>
-							<Image
-								src={`/images/${value}.svg`}
-								alt="memory-card"
-								className="object-contain w-full h-full"
-								fill
-							/>
+							{value && (
+								<Image
+									src={`/images/${value}.svg`}
+									alt="memory-card"
+									className="object-contain w-full h-full"
+									fill
+								/>
+							)}
 						</div>
 					</motion.div>
 				</div>

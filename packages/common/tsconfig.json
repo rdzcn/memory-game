@@ -3,6 +3,7 @@
   "compilerOptions": {
     "outDir": "./dist",
     "rootDir": "./app",
+    "module": "CommonJS",
     "ignoreDeprecations": "6.0"
   },
   "include": ["**/*.ts"],

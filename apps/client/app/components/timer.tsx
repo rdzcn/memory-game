@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 
-const CountUp = ({ startedAt }: { startedAt: number }) => {
+const CountUp = ({
+	startedAt,
+	finishedAt,
+}: { startedAt: number; finishedAt?: number }) => {
 	const [elapsedTime, setElapsedTime] = useState(0);
 
 	useEffect(() => {
@@ -8,15 +11,18 @@ const CountUp = ({ startedAt }: { startedAt: number }) => {
 
 		const startTime = new Date(startedAt).getTime();
 		const updateTimer = () => {
-			const now = Date.now();
-			setElapsedTime(Math.floor((now - startTime) / 1000)); // Convert to seconds
+			const end = finishedAt ?? Date.now();
+			// Server and client clocks can differ slightly
+			setElapsedTime(Math.max(0, Math.floor((end - startTime) / 1000)));
 		};
 
 		updateTimer();
+		if (finishedAt) return;
+
 		const interval = setInterval(updateTimer, 1000);
 
 		return () => clearInterval(interval);
-	}, [startedAt]);
+	}, [startedAt, finishedAt]);
 
 	return <div>Elapsed Time: {elapsedTime}s</div>;
 };

@@ -8,12 +8,13 @@
 		"supabase:stop": "supabase stop",
 		"client": "pnpm --filter @memory-game/client run dev",
 		"backend": "pnpm --filter @memory-game/backend run dev",
-		"format": "pnpm biome write",
+		"format": "biome format --write .",
 		"check-types": "tsc --noEmit",
 		"build": "turbo run build",
 		"dev": "./scripts/start-dev.sh",
 		"dev:quick": "turbo run dev",
 		"lint": "turbo run lint",
+		"test": "turbo run test",
 		"db:generate": "turbo run db:generate",
 		"db:migrate:dev": "turbo run db:migrate:dev",
 		"db:migrate:deploy": "turbo run db:migrate:deploy",
@@ -22,13 +23,16 @@
 	"keywords": [],
 	"author": "",
 	"license": "ISC",
-	"dependencies": {
-		"biome": "^0.3.3"
-	},
 	"devDependencies": {
-		"concurrently": "^9.2.0",
-		"cross-env": "^7.0.3",
-		"turbo": "^2.5.0"
+		"@biomejs/biome": "^2.6.12",
+		"turbo": "^2.11.18"
 	},
-	"packageManager": "pnpm@9.14.1"
+	"packageManager": "pnpm@9.15.9",
+	"pnpm": {
+		"overrides": {
+			"@prisma/config>deepmerge-ts": "^8.0.0",
+			"@prisma/config>effect": "^3.22.1",
+			"yaml@<2.8.3": "^2.8.3"
+		}
+	}
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useRouter } from "next/navigation";
 import {
@@ -14,6 +14,8 @@ import { Input } from "@client/components/ui/input";
 import { Label } from "@client/components/ui/label";
 import { Button } from "@client/components/ui/button";
 import socket from "@client/requests/socketHandler";
+import { savePlayerToken } from "@client/app/utils/player-token";
+import type { PlayerCredentials } from "@memory-game/common";
 
 type FormData = {
 	username: string;
@@ -29,17 +31,28 @@ export default function JoinGameDialog({ gameId }: { gameId: string }) {
 	} = useForm<FormData>();
 	const router = useRouter();
 
-	const onSubmit = async (data: FormData) => {
-		socket.emit("join-game", { ...data, gameId });
+	useEffect(() => {
+		// Every waiting game renders this dialog, only the open one may react
+		if (!open) return;
 
-		socket.once("player-joined", (playerId: string) => {
+		const handlePlayerJoined = ({ playerId, token }: PlayerCredentials) => {
+			savePlayerToken(playerId, token);
 			router.push(`/game/${gameId}?playerId=${playerId}`);
-			setOpen(false);
-		});
+		};
+		const handleError = ({ message }: { message: string }) => setError(message);
 
-		socket.once("error", ({ message }) => {
-			setError(message);
-		});
+		socket.on("player-joined", handlePlayerJoined);
+		socket.on("error", handleError);
+
+		return () => {
+			socket.off("player-joined", handlePlayerJoined);
+			socket.off("error", handleError);
+		};
+	}, [open, gameId, router]);
+
+	const onSubmit = (data: FormData) => {
+		setError("");
+		socket.emit("join-game", { ...data, gameId });
 	};
 
 	return (
@@ -62,6 +75,7 @@ export default function JoinGameDialog({ gameId }: { gameId: string }) {
 							<p className="text-red-500 text-sm">{errors.username.message}</p>
 						)}
 					</div>
+					{error && <p className="text-red-500 text-sm">{error}</p>}
 					<Button type="submit">Join Game</Button>
 				</form>
 			</DialogContent>

@@ -1,4 +1,7 @@
-FROM node:18-alpine
+FROM node:22-alpine
+
+# Required by the Prisma engines
+RUN apk add --no-cache openssl
 
 WORKDIR /app
 
@@ -15,13 +18,13 @@ COPY packages/common/package.json ./packages/common/
 # Copy workspace configuration files
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 
-RUN corepack enable && corepack prepare pnpm@9.14.1 --activate
+RUN corepack enable && corepack prepare pnpm@9.15.9 --activate
 
 # Install only production deps
 RUN pnpm install --prod
 
-# Add this line to generate the Prisma client
-RUN npx prisma generate --schema=./packages/database/app/prisma/schema.prisma
+# Generate the Prisma client with the CLI version from the lockfile
+RUN pnpm --filter @memory-game/database db:generate
 
 EXPOSE 4040
 CMD ["node", "apps/backend/dist/index.js"]

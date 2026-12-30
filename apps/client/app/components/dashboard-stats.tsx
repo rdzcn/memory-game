@@ -2,15 +2,10 @@ import { Users, Trophy, Star, ArrowUp, Activity } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@client/components/ui/card"
 import { Badge } from "@client/components/ui/badge"
 import CreateGameDialog from "./create-game-dialog"
-import type { DatabaseGame } from "@memory-game/common";
+import type { DashboardStatistics } from "@memory-game/common";
 import { HighScoreCard } from "./highest-score-card";
 
-interface DashboardStatistics {
-	highestScoreGame: DatabaseGame;
-	gamesCount: number;
-}
-
-export default function DashboardStats({ onlineUsers, dashboardStatistics }: { onlineUsers: number, dashboardStatistics: DashboardStatistics }) {
+export default function DashboardStats({ onlineUsers, dashboardStatistics }: { onlineUsers: number, dashboardStatistics: DashboardStatistics | null }) {
 	return (
 		<div className="grid grid-cols-1 md:grid-cols-3 gap-4 w-full">
 			<div className="flex flex-col gap-4">
@@ -46,7 +41,7 @@ export default function DashboardStats({ onlineUsers, dashboardStatistics }: { o
 					</CardHeader>
 					<CardContent className="space-y-3">
 						<div className="flex items-center justify-between">
-							<p className="text-4xl font-bold text-purple-700">{dashboardStatistics.gamesCount}</p>
+							<p className="text-4xl font-bold text-purple-700">{dashboardStatistics?.gamesCount ?? "-"}</p>
 							<Badge
 								variant="outline"
 								className="bg-purple-100 text-purple-700 border-purple-200 font-medium flex items-center gap-1"
@@ -67,7 +62,7 @@ export default function DashboardStats({ onlineUsers, dashboardStatistics }: { o
 					</CardTitle>
 				</CardHeader>
 				<CardContent className="space-y-3">
-					{dashboardStatistics ? <HighScoreCard game={dashboardStatistics.highestScoreGame} /> : null}
+					{dashboardStatistics?.highestScoreGame ? <HighScoreCard game={dashboardStatistics.highestScoreGame} /> : null}
 				</CardContent>
 			</Card>
 			<Card className="overflow-hidden border-none shadow-md bg-gradient-to-br from-green-50 to-green-100">

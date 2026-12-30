@@ -1,12 +1,19 @@
 import fs from "node:fs";
 import path from "node:path";
-import crypto from "node:crypto";
-import { Game } from "../game";
-import type { CreateGameData, GameState } from "@memory-game/common";
+import { Game, type StoredGame } from "../game";
+import type {
+	CreateGameData,
+	GameState,
+	JoinGameData,
+	PlayerCredentials,
+} from "@memory-game/common";
 
-const GAMES_FILE = path.resolve(__dirname, "../data/games.json");
+const DATA_DIR =
+	process.env.DATA_DIR || path.resolve(__dirname, "../../data");
+const GAMES_FILE = path.join(DATA_DIR, "games.json");
+const MAX_FINISHED_GAMES = 50;
 
-export const readGames = (): Record<string, GameState> => {
+export const readGames = (): Record<string, StoredGame> => {
 	try {
 		if (!fs.existsSync(GAMES_FILE)) return {};
 		const data = fs.readFileSync(GAMES_FILE, "utf8");
@@ -17,10 +24,13 @@ export const readGames = (): Record<string, GameState> => {
 	}
 };
 
-export const writeGames = (games: Record<string, GameState>) => {
+export const writeGames = (games: Record<string, StoredGame>) => {
 	try {
-		fs.writeFileSync(GAMES_FILE, JSON.stringify(games, null, 4));
-		console.log("Game successfully saved.");
+		fs.mkdirSync(DATA_DIR, { recursive: true });
+		// Write and rename so a crash can't leave a truncated file behind
+		const tempFile = `${GAMES_FILE}.tmp`;
+		fs.writeFileSync(tempFile, JSON.stringify(games));
+		fs.renameSync(tempFile, GAMES_FILE);
 	} catch (error) {
 		console.error("Error writing to file:", error);
 	}
@@ -30,17 +40,18 @@ class GamesController {
 	private games: Map<string, Game> = new Map();
 
 	constructor() {
-		// Convert saved game states back to Game instances
-		const savedGames = readGames();
-		for (const [gameId, gameState] of Object.entries(savedGames)) {
+		for (const [gameId, gameState] of Object.entries(readGames())) {
+			// Abandoned games have nobody left who could time out
+			if (gameState.status !== "finished" && !gameState.players?.length) {
+				continue;
+			}
+
 			const game = new Game(
 				gameState.title,
 				gameState.cardCount,
 				gameState.playMode,
 				true,
 			);
-
-			// Restore the game state
 			game.restoreState(gameState);
 			this.games.set(gameId, game);
 		}
@@ -49,87 +60,91 @@ class GamesController {
 	createGame({
 		gameTitle,
 		username,
-		socketId,
 		cardCount,
 		playMode,
-	}: CreateGameData & {
-		socketId: string;
-	}): GameState {
-		const playerId = crypto.randomUUID();
-		const newGame = new Game(gameTitle, cardCount, playMode);
-
-		const player = {
-			id: playerId,
-			name: username,
-			socketId,
-			score: 0,
-		};
-
-		newGame.addPlayer(player);
-		const gameId = newGame.getId();
-
-		// Store the Game instance
-		this.games.set(gameId, newGame);
-
-		// Save game state to file
-		const games = readGames();
-		games[gameId] = newGame.getState();
-		writeGames(games);
-
-		return newGame.getState();
+	}: CreateGameData): PlayerCredentials {
+		const game = new Game(gameTitle, cardCount, playMode);
+		this.games.set(game.getId(), game);
+		return this.addPlayer(game, username) as PlayerCredentials;
 	}
 
-	joinGame({
-		gameId,
-		username,
-		socketId,
-	}: { gameId: string; username: string; socketId: string }) {
+	joinGame({ gameId, username }: JoinGameData): PlayerCredentials | null {
 		const game = this.games.get(gameId);
-		if (!game) {
-			throw new Error("Game not found");
-		}
-
-		// Now you have access to all Game instance methods
-		const playerId = crypto.randomUUID();
-		const player = {
-			id: playerId,
-			name: username,
-			socketId,
-			score: 0,
-		};
-
-		game.addPlayer(player);
-
-		// Save updated state
-		const games = readGames();
-		games[gameId] = game.getState();
-		writeGames(games);
-
-		return { playerId, game: game.getState() };
+		return game ? this.addPlayer(game, username) : null;
 	}
 
-	getInMemoryGames() {
-		return Array.from(this.games.values());
+	private addPlayer(game: Game, username: string): PlayerCredentials | null {
+		const credentials = game.addPlayer(username);
+		if (!credentials) return null;
+
+		this.saveGames();
+		return { gameId: game.getId(), ...credentials };
+	}
+
+	getGames(): GameState[] {
+		return Array.from(this.games.values(), (game) => game.getState());
 	}
 
 	getGame(gameId: string): Game | undefined {
 		return this.games.get(gameId);
 	}
 
-	leaveGame({ gameId, playerId }: { gameId: string; playerId: string }) {
+	/** Returns whether the player was removed, and the game if it still exists. */
+	leaveGame({ gameId, playerId }: { gameId: string; playerId: string }): {
+		removed: boolean;
+		game: GameState | null;
+	} {
 		const game = this.games.get(gameId);
 		if (!game) {
+			return { removed: false, game: null };
+		}
+
+		if (!game.removePlayer(playerId)) {
+			return { removed: false, game: game.getState() };
+		}
+
+		const isEmpty = game.getState().players.length === 0;
+		if (isEmpty) {
+			this.games.delete(gameId);
+		}
+
+		this.saveGames();
+		return { removed: true, game: isEmpty ? null : game.getState() };
+	}
+
+	/** Returns the new state, or null if the move was rejected. */
+	flipCard({
+		gameId,
+		id,
+		playerId,
+	}: {
+		gameId: string;
+		id: number;
+		playerId: string;
+	}): GameState | null {
+		const game = this.games.get(gameId);
+		if (!game?.flipCard({ id, playerId })) {
 			return null;
 		}
 
-		game.removePlayer(playerId);
+		const state = game.getState();
+		if (state.status === "finished") {
+			this.pruneFinishedGames();
+		}
+		this.saveGames();
+		return state;
+	}
 
-		if (game.getState().players.length === 0) {
-			// Only remove if game is NOT finished
-			if (game.getState().status !== "finished") {
-				this.games.delete(gameId);
-			}
-			this.saveGames();
+	/** Returns the new state, or null if there was no turn to switch. */
+	switchTurn({
+		gameId,
+		playerId,
+	}: {
+		gameId: string;
+		playerId: string;
+	}): GameState | null {
+		const game = this.games.get(gameId);
+		if (!game?.switchTurn(playerId)) {
 			return null;
 		}
 
@@ -137,79 +152,23 @@ class GamesController {
 		return game.getState();
 	}
 
-	startGame({ gameId }: { gameId: string }) {
-		const game = this.games.get(gameId);
+	private pruneFinishedGames() {
+		const outdated = this.getGames()
+			.filter((game) => game.status === "finished")
+			.sort((a, b) => (b.finishedAt ?? 0) - (a.finishedAt ?? 0))
+			.slice(MAX_FINISHED_GAMES);
 
-		if (!game) {
-			return null;
+		for (const { id } of outdated) {
+			this.games.delete(id);
 		}
-
-		// Update the game status through state restoration
-		const currentState = game.getState();
-		game.restoreState({
-			...currentState,
-			status: "playing",
-		});
-
-		// Save the updated state
-		const games = readGames();
-		games[gameId] = game.getState();
-		writeGames(games);
-
-		return game.getState();
 	}
 
 	private saveGames() {
-		const existingGames = readGames();
-
-		const gameStates = {
-			...existingGames,
-			...Object.fromEntries(
-				Array.from(this.games.entries()).map(([id, game]) => [
-					id,
-					game.getState(),
-				]),
+		writeGames(
+			Object.fromEntries(
+				Array.from(this.games, ([id, game]) => [id, game.serialize()]),
 			),
-		};
-
-		writeGames(gameStates);
-	}
-
-	flipCard({
-		gameId,
-		id,
-		playerId,
-	}: { gameId: string; id: number; playerId: string }) {
-		const game = this.games.get(gameId);
-
-		if (!game) {
-			return null;
-		}
-
-		const isFlipped = game.flipCard({ id, playerId });
-
-		if (isFlipped) {
-			// Save the updated state
-			const games = readGames();
-			games[gameId] = game.getState();
-			writeGames(games);
-		}
-
-		return game.getState();
-	}
-
-	switchTurn({ gameId }: { gameId: string }) {
-		const game = this.games.get(gameId);
-
-		if (!game) {
-			return null;
-		}
-
-		game.switchTurn();
-		const games = readGames();
-		games[gameId] = game.getState();
-		writeGames(games);
-		return game.getState();
+		);
 	}
 }
 

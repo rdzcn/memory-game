@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { Gem, Timer, Trophy, Users } from "lucide-react"
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@client/components/ui/card"
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@client/components/ui/card"
 import { Button } from "@client/components/ui/button"
 import { Badge } from "@client/components/ui/badge"
 import type { GameState } from "@memory-game/common"
@@ -15,7 +15,7 @@ export function GameCard({ game }: { game: GameState }) {
 		switch (status) {
 			case "finished":
 				return "bg-green-100 text-green-800"
-			case "in progress":
+			case "playing":
 				return "bg-amber-100 text-amber-800"
 			default:
 				return "bg-blue-100 text-blue-800"
@@ -70,7 +70,7 @@ export function GameCard({ game }: { game: GameState }) {
 				{game.status === "finished" && (
 					<div className="flex items-center mt-2">
 						<Trophy className="h-4 w-4 text-amber-500 mr-1" />
-						<span className="text-sm text-amber-700">Winner: {game.winner?.name}</span>
+						<span className="text-sm text-amber-700">{game.winner ? `Winner: ${game.winner.name}` : "Draw"}</span>
 					</div>
 				)}
 				{game.finishedAt && game.startedAt ? (

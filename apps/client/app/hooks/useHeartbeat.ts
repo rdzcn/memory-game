@@ -1,65 +1,42 @@
 import { useEffect } from "react";
 import type { Socket } from "socket.io-client";
+import { getPlayerToken } from "@client/app/utils/player-token";
 
+const HEARTBEAT_INTERVAL = 3000;
+
+/**
+ * Tells the server that this player is still on the game board. Stopping
+ * (closed tab, navigation, lost connection) makes the server remove the player.
+ */
 const useHeartbeat = ({
 	socket,
 	gameId,
 	playerId,
 	isFinished,
 }: {
-	socket: Socket | null;
+	socket: Socket;
 	gameId: string;
 	playerId: string | null;
 	isFinished: boolean;
 }) => {
 	useEffect(() => {
-		if (!socket || !gameId || !playerId || isFinished) return;
-
-		console.log(`Starting heartbeat for Player ${playerId} in Game ${gameId}`);
-
-		let heartbeatInterval: NodeJS.Timeout | null = null;
+		if (!gameId || !playerId || isFinished) return;
 
 		const sendHeartbeat = () => {
-			if (isFinished) {
-				console.log(`Game finished. Stopping heartbeat for ${playerId}`);
-				if (heartbeatInterval) clearInterval(heartbeatInterval);
-				return;
-			}
-			if (socket.connected) {
-				socket.emit("heartbeat", { gameId, playerId });
-			} else {
-				console.warn(`Socket disconnected, skipping heartbeat for ${playerId}`);
+			// Don't let socket.io buffer stale heartbeats while offline
+			if (socket.connected && getPlayerToken(playerId)) {
+				const token = getPlayerToken(playerId);
+				socket.emit("heartbeat", { gameId, playerId, token });
 			}
 		};
 
-		// Start sending heartbeats
-		heartbeatInterval = setInterval(sendHeartbeat, 3000);
+		const interval = setInterval(sendHeartbeat, HEARTBEAT_INTERVAL);
+		// Timers are throttled in background tabs, server requests are not
+		socket.on("heartbeat-request", sendHeartbeat);
 
-		// Listen for socket disconnect/reconnect
-		const handleDisconnect = () => {
-			if (heartbeatInterval) {
-				clearInterval(heartbeatInterval);
-				heartbeatInterval = null; // Prevent potential memory leaks
-			}
-		};
-		const handleReconnect = () => {
-			if (!heartbeatInterval && !isFinished) {
-				heartbeatInterval = setInterval(sendHeartbeat, 3000);
-			}
-		};
-
-		socket.on("disconnect", handleDisconnect);
-		socket.on("connect", handleReconnect);
-
-		// Cleanup on unmount or dependency change
 		return () => {
-			if (heartbeatInterval) {
-				clearInterval(heartbeatInterval);
-				heartbeatInterval = null;
-			}
-			socket.off("disconnect", handleDisconnect);
-			socket.off("connect", handleReconnect);
-			console.log(`Stopped heartbeat for Player ${playerId}`);
+			clearInterval(interval);
+			socket.off("heartbeat-request", sendHeartbeat);
 		};
 	}, [socket, gameId, playerId, isFinished]);
 };

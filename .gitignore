@@ -140,3 +140,7 @@ supabase/*
 
 # server setup
 server-setup.sh
+
+# Runtime game state
+/data
+apps/backend/data

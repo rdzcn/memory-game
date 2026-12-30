@@ -13,10 +13,10 @@ const path =
 const socket: Socket = io(url, {
     path,
     transports: ["websocket", "polling"],
-    secure: true,
     reconnection: true,
-    reconnectionAttempts: 5,
     reconnectionDelay: 1000,
+    // Don't connect while Next.js renders on the server
+    autoConnect: typeof window !== "undefined",
 });
 
 socket.on("connect", () => {

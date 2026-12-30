@@ -1,113 +1,72 @@
-import type { Socket } from "socket.io";
-import type { GameEventHandler } from "./game-event-handler";
 import type { PlayerConnection } from "@memory-game/common";
 
+interface HeartbeatOptions {
+	/** Asks the players of a game to answer with a heartbeat. */
+	requestHeartbeat: (gameId: string) => void;
+	onTimeout: (connection: PlayerConnection) => void;
+	intervalMs?: number;
+	timeoutMs?: number;
+}
+
+/**
+ * Tracks the liveness of every player in an unfinished game. A player who is
+ * silent for longer than the timeout (tab closed, network lost, navigated away)
+ * is reported once through onTimeout. The timeout doubles as the grace period
+ * for page reloads and short reconnects.
+ */
 export class HeartbeatManager {
-	private readonly HEARTBEAT_INTERVAL = 3000; // Send heartbeat every 3 seconds
-	private readonly HEARTBEAT_TIMEOUT = 10000; // Consider disconnected after 10 seconds
-	private readonly MAX_MISSED_BEATS = 3; // Maximum missed heartbeats before disconnect
+	private readonly connections = new Map<string, PlayerConnection>();
+	private readonly intervalId: NodeJS.Timeout;
+	private readonly timeoutMs: number;
 
-	private connections: Map<
-		string,
-		{ connection: PlayerConnection; socket: Socket }
-	> = new Map();
-	private intervalId: NodeJS.Timeout | null = null;
-	private gameHandler: GameEventHandler;
-	private gameFinished = false;
-
-	constructor(gameHandler: GameEventHandler) {
-		this.gameHandler = gameHandler;
+	constructor(private readonly options: HeartbeatOptions) {
+		this.timeoutMs = options.timeoutMs ?? 15_000;
+		this.intervalId = setInterval(
+			() => this.checkConnections(),
+			options.intervalMs ?? 3_000,
+		);
 	}
 
-	public setGameFinished(isFinished: boolean) {
-		this.gameFinished = isFinished;
-	}
-
-	public registerSocket(socket: Socket, gameId: string, playerId: string) {
-		this.registerConnection(playerId, gameId, socket);
-	}
-
-	registerConnection(playerId: string, gameId: string, socket: Socket) {
-		console.log(`Registering connection: Player ${playerId} in Game ${gameId}`);
+	recordHeartbeat(gameId: string, playerId: string): void {
 		this.connections.set(playerId, {
-			connection: {
-				playerId,
-				gameId,
-				lastHeartbeat: Date.now(),
-				missedBeats: 0,
-			},
-			socket,
+			gameId,
+			playerId,
+			lastHeartbeat: Date.now(),
 		});
-		this.startHeartbeatMonitor();
 	}
 
-	recordHeartbeat(playerId: string) {
-		const entry = this.connections.get(playerId);
-		if (entry) {
-			entry.connection.lastHeartbeat = Date.now();
-			entry.connection.missedBeats = 0;
-		} else {
-			console.warn(`Heartbeat received for unknown player: ${playerId}`);
-		}
-	}
-
-	removeConnection(playerId: string) {
+	removePlayer(playerId: string): void {
 		this.connections.delete(playerId);
 	}
 
-	private startHeartbeatMonitor() {
-		if (this.intervalId) {
-			clearInterval(this.intervalId);
+	removeGame(gameId: string): void {
+		for (const { playerId, gameId: id } of this.connections.values()) {
+			if (id === gameId) this.connections.delete(playerId);
 		}
-
-		this.intervalId = setInterval(() => {
-			this.checkConnections();
-		}, this.HEARTBEAT_INTERVAL);
 	}
 
-	private async checkConnections() {
+	stop(): void {
+		clearInterval(this.intervalId);
+	}
+
+	private checkConnections(): void {
 		const now = Date.now();
+		const activeGames = new Set<string>();
 
-		for (const { connection, socket } of this.connections.values()) {
-			const timeSinceLastHeartbeat = now - connection.lastHeartbeat;
-
-			if (timeSinceLastHeartbeat >= this.HEARTBEAT_TIMEOUT) {
-				connection.missedBeats++;
-
-				console.log(
-					`Player ${connection.playerId} missed ${connection.missedBeats}/${this.MAX_MISSED_BEATS} heartbeats`,
-				);
-
-				if (connection.missedBeats >= this.MAX_MISSED_BEATS) {
-					await this.handleDisconnection(connection, socket);
-				}
+		for (const connection of this.connections.values()) {
+			if (now - connection.lastHeartbeat < this.timeoutMs) {
+				activeGames.add(connection.gameId);
+				continue;
 			}
+			console.log(`Player ${connection.playerId} timed out`);
+			this.connections.delete(connection.playerId);
+			this.options.onTimeout(connection);
 		}
-	}
 
-	private async handleDisconnection(
-		connection: PlayerConnection,
-		socket: Socket,
-	) {
-		console.log(
-			`Player ${connection.playerId} disconnected due to missed heartbeats`,
-		);
-
-		this.removeConnection(connection.playerId);
-
-		// Pass the actual socket instance
-		if (!this.gameFinished) {
-			this.gameHandler.handleLeaveGame(socket, {
-				gameId: connection.gameId,
-				playerId: connection.playerId,
-			});
-		}
-	}
-
-	public stop() {
-		if (this.intervalId) {
-			clearInterval(this.intervalId);
-			this.intervalId = null;
+		// Browsers throttle timers in background tabs but not socket messages,
+		// so asking keeps hidden tabs alive
+		for (const gameId of activeGames) {
+			this.options.requestHeartbeat(gameId);
 		}
 	}
 }

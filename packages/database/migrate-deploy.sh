@@ -15,11 +15,8 @@ if [ -z "$DIRECT_URL" ]; then
   export DIRECT_URL="$DIRECT_URL_ENV"
 fi
 
-echo "DIRECT_URL is: $DIRECT_URL"
-
 # Set DATABASE_URL for Prisma
 export DATABASE_URL="$DIRECT_URL"
-echo "DATABASE_URL set to: $DATABASE_URL"
 
 # Final check before running migration
 if [ -z "$DATABASE_URL" ]; then

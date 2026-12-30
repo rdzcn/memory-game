@@ -11,7 +11,8 @@ import { MemoryCard } from "../components/memory-card";
 import { Card } from "@client/components/ui/card";
 import { Badge } from "@client/components/ui/badge";
 import { cn } from "@client/lib/utils";
-import type { GameState, Player } from "@memory-game/common";
+import { getPlayerToken } from "@client/app/utils/player-token";
+import { CARD_VALUES, type GameState, type Player } from "@memory-game/common";
 import CountUp from "@client/app/components/timer";
 import { calculateGameDuration } from "@client/app/utils";
 
@@ -28,7 +29,7 @@ const memoryCardClasses = (cardCount: number) => cn(
 )
 
 export default function GameBoard({ gameId }: GameBoardProps) {
-	const [game, setGame] = useState({} as GameState);
+	const [game, setGame] = useState<GameState | null>(null);
 	const searchParams = useSearchParams();
 	const router = useRouter();
 	const playerId = searchParams.get("playerId");
@@ -36,7 +37,6 @@ export default function GameBoard({ gameId }: GameBoardProps) {
 
 	let player: Player | undefined;
 	let otherPlayer: Player | undefined;
-
 
 	if (gameMode === "playing") {
 		player = game?.players?.find((player) => player.id === playerId);
@@ -46,98 +46,102 @@ export default function GameBoard({ gameId }: GameBoardProps) {
 		otherPlayer = game?.players?.[1];
 	}
 
-	const matchedPairs = Math.floor(game?.cards?.filter((card) => card.isMatched).length / 2);
-
 	useHeartbeat({ socket, gameId, playerId, isFinished: game?.status === "finished" });
+
+	const emitAsPlayer = useCallback((event: string, data?: object) => {
+		if (!playerId) return;
+		const token = getPlayerToken(playerId);
+		socket.emit(event, { ...data, gameId, playerId, token });
+	}, [gameId, playerId]);
+
+	useEffect(() => {
+		// The server reveals a card only when it's flipped, load all images early
+		// so that neither the delay nor the requests depend on the actual cards
+		for (const value of CARD_VALUES) {
+			new window.Image().src = `/images/${value}.svg`;
+		}
+	}, []);
 
 	const handleLeaveGame = useCallback(() => {
 		if (gameMode === "playing") {
-			socket.emit("leave-game", { gameId, playerId });
-		} else {
-			socket.emit("unregister-socket", { gameId });
+			emitAsPlayer("leave-game");
 		}
 		router.push("/");
-	}, [gameMode, gameId, router, playerId]);
+	}, [gameMode, router, emitAsPlayer]);
 
 	useEffect(() => {
-		if (!game) {
-			router.push("/");
+		// Someone else's link or a lost session, only watching is possible
+		if (playerId && !getPlayerToken(playerId)) {
+			router.replace(`/game/${gameId}`);
+			return;
 		}
-	}, [game, router]);
 
-	useEffect(() => {
-		if (gameId) {
-			socket.emit("request-game-state", { gameId });
-			if (gameMode === "viewing") {
-				socket.emit("watch-game", { gameId });
-			}
-		}
-	}, [gameId, gameMode]);
-
-	useEffect(() => {
 		const handleGameUpdated = (updatedGame: GameState) => {
-			setGame(updatedGame);
+			if (updatedGame.id === gameId) {
+				setGame(updatedGame);
+			}
+		};
+		const handleGameNotFound = (data: { gameId: string }) => {
+			if (data.gameId === gameId) {
+				router.push("/");
+			}
+		};
+		// Rooms are lost on every disconnect, so enter again on each connect
+		const enterGame = () => {
+			if (playerId) {
+				emitAsPlayer("register-socket");
+			} else {
+				socket.emit("watch-game", { gameId });
+				socket.emit("request-game-state", { gameId });
+			}
 		};
 
 		socket.on("game-state", handleGameUpdated);
 		socket.on("game-updated", handleGameUpdated);
 		socket.on("turn-switched", handleGameUpdated);
+		socket.on("game-not-found", handleGameNotFound);
+		socket.on("connect", enterGame);
+		if (socket.connected) {
+			enterGame();
+		}
 
 		return () => {
+			socket.off("game-state", handleGameUpdated);
 			socket.off("game-updated", handleGameUpdated);
 			socket.off("turn-switched", handleGameUpdated);
-			socket.off("game-state", handleGameUpdated);
+			socket.off("game-not-found", handleGameNotFound);
+			socket.off("connect", enterGame);
+			if (socket.connected) {
+				socket.emit("unregister-socket", { gameId });
+			}
 		};
-	}, []);
+	}, [gameId, playerId, router, emitAsPlayer]);
 
 	useEffect(() => {
 		if (
-			game?.flippedCards?.length === 2 &&
-			game?.flippedCards[0]?.value !== game?.flippedCards[1].value &&
-			game?.currentTurn === playerId
+			game?.flippedCards.length === 2 &&
+			game.flippedCards[0].value !== game.flippedCards[1].value &&
+			game.currentTurn === playerId
 		) {
-			setTimeout(() => {
-				socket.emit("switch-turn", { gameId });
-				console.log("Switching turn");
+			const timeout = setTimeout(() => {
+				emitAsPlayer("switch-turn");
 			}, 1000);
+			return () => clearTimeout(timeout);
 		}
-	}, [game, gameId, playerId]);
+	}, [game, playerId, emitAsPlayer]);
 
-	useEffect(() => {
-		const handleDisconnect = (reason: string) => {
-			console.log("Disconnected from server - Reason:", reason);
-			socket.emit("unregister-socket", { gameId });
-		};
+	if (!game) return null;
 
-		const handleReconnect = () => {
-			console.log("Connected to server - GAME BOARD");
-			if (playerId && gameId) {
-				socket.emit("register-socket", { gameId, playerId });
-			}
-		};
-
-		socket.on("connect", handleReconnect);
-		socket.on("disconnect", handleDisconnect);
-
-		return () => {
-			socket.off("connect", handleReconnect);
-			socket.off("disconnect", handleDisconnect);
-		};
-	}, [gameId, playerId]);
-
-	const navigateToPlayground = () => {
-		router.push("/");
-		socket.emit("unregister-socket", { gameId });
-	};
+	const matchedPairs = game.cards.filter((card) => card.isMatched).length / 2;
 
 	const handleFlipCard = ({ id }: { id: number }) => {
 		if (playerId !== game.currentTurn || game.flippedCards?.length === 2) {
 			return;
 		}
-		socket.emit("flip-card", { gameId, id, playerId });
+		emitAsPlayer("flip-card", { id });
 	};
 
-	return (game ?
+	return (
 		<div className="min-h-screen bg-gradient-to-b from-purple-50 to-blue-50 p-4 md:p-8">
 			<div className="max-w-6xl mx-auto">
 				<div className="mb-4 text-center">
@@ -150,7 +154,7 @@ export default function GameBoard({ gameId }: GameBoardProps) {
 				<div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-2">
 					<div className="flex items-center gap-2">
 						<Timer className="h-5 w-5 text-blue-600" />
-						{game.startedAt ? <span className="font-mono text-lg font-bold text-blue-700"><CountUp startedAt={game.startedAt} /></span> : <span className="font-mono text-lg font-bold text-blue-700">00:00</span>}
+						{game.startedAt ? <span className="font-mono text-lg font-bold text-blue-700"><CountUp startedAt={game.startedAt} finishedAt={game.finishedAt} /></span> : <span className="font-mono text-lg font-bold text-blue-700">00:00</span>}
 					</div>
 					<div className="flex items-center gap-2">
 						<Trophy className="h-5 w-5 text-amber-500" />
@@ -171,7 +175,7 @@ export default function GameBoard({ gameId }: GameBoardProps) {
 						key={player?.id}
 						className={cn(
 							"p-4 transition-all duration-300",
-							playerId === game.currentTurn
+							player?.id === game.currentTurn
 								? "bg-gradient-to-r from-blue-100 to-purple-100 shadow-lg"
 								: "bg-white",
 						)}
@@ -182,7 +186,7 @@ export default function GameBoard({ gameId }: GameBoardProps) {
 									<div className="font-bold text-lg text-purple-900">{player?.name}</div>
 									<div className="flex items-center gap-1">
 										<span className="text-amber-600 font-medium">Score: {player?.score}</span>
-										{playerId === game.currentTurn && (
+										{player?.id === game.currentTurn && (
 											<motion.div
 												animate={{ scale: [1, 1.2, 1] }}
 												transition={{ repeat: Number.POSITIVE_INFINITY, duration: 2 }}
@@ -232,7 +236,7 @@ export default function GameBoard({ gameId }: GameBoardProps) {
 										) : null}
 									</div>
 									<div className="flex items-center gap-1">
-										<span className="text-amber-600 font-medium">Score: {otherPlayer?.score}</span>
+										<span className="text-amber-600 font-medium">Score: {otherPlayer?.score ?? 0}</span>
 										{otherPlayer?.id === game.currentTurn && (
 											<motion.div
 												animate={{ scale: [1, 1.2, 1] }}
@@ -274,13 +278,11 @@ export default function GameBoard({ gameId }: GameBoardProps) {
 						initial={{ opacity: 0 }}
 						animate={{ opacity: 1 }}
 						className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4"
-						onClick={() => console.log("RESET GAME")}
 					>
 						<motion.div
 							initial={{ scale: 0.8, y: 20 }}
 							animate={{ scale: 1, y: 0 }}
 							className="bg-white rounded-xl p-6 max-w-md text-center shadow-2xl"
-							onClick={(e) => e.stopPropagation()}
 						>
 							<motion.div
 								animate={{
@@ -327,6 +329,6 @@ export default function GameBoard({ gameId }: GameBoardProps) {
 					</motion.div>
 				)}
 			</div>
-		</div> : null
+		</div>
 	);
 }

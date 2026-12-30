@@ -29,22 +29,16 @@ export interface GameState {
 
 export interface Card {
 	id: number;
-	value: string;
+	/** null while the card is face down */
+	value: string | null;
 	isFlipped: boolean;
 	isMatched: boolean;
-}
-
-export interface CardData {
-	id: number;
-	value: string;
 }
 
 export interface PlayerConnection {
 	playerId: string;
 	gameId: string;
 	lastHeartbeat: number;
-	missedBeats: number;
-	socketId?: string;
 }
 
 export type DatabaseGame = {
@@ -60,3 +54,8 @@ export type DatabaseGame = {
 	gameScore: number;
 	totalMoves: number;
 };
+
+export interface DashboardStatistics {
+	highestScoreGame: DatabaseGame | null;
+	gamesCount: number;
+}

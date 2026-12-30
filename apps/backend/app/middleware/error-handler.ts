@@ -3,7 +3,7 @@ import type { NextFunction, Request, Response } from "express";
 export const errorHandler = (
 	// biome-ignore lint/suspicious/noExplicitAny: <explanation>
 	error: any,
-	request: Request,
+	_request: Request,
 	res: Response,
 	_: NextFunction,
 ) => {

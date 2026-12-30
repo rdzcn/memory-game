@@ -7,43 +7,35 @@ export type CreateGameData = {
 	playMode: PlayMode;
 };
 
+/** Identifies a player. The token is secret and only known to that player. */
+export type PlayerCredentials = {
+	gameId: string;
+	playerId: string;
+	token: string;
+};
+
 export type JoinGameData = {
 	gameId: string;
 	username: string;
 };
 
-export type LeaveGameData = {
-	gameId: string;
-	playerId: string;
-};
+export type LeaveGameData = PlayerCredentials;
 
-export type FlipCardData = {
-	gameId: string;
-	id: number;
-	playerId: string;
-};
+export type FlipCardData = PlayerCredentials & { id: number };
 
-export type SwitchTurnData = {
-	gameId: string;
-};
+export type SwitchTurnData = PlayerCredentials;
 
 export type WatchGameData = {
 	gameId: string;
 };
 
-export type RegisterSocketData = {
-	gameId: string;
-	playerId: string;
-};
+export type RegisterSocketData = PlayerCredentials;
 
 export type UnregisterSocketData = {
 	gameId: string;
 };
 
-export type HeartbeatData = {
-	gameId: string;
-	playerId: string;
-};
+export type HeartbeatData = PlayerCredentials;
 
 export type RequestGameStateData = {
 	gameId: string;

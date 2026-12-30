@@ -2,51 +2,37 @@
 
 import { useEffect, useState } from "react";
 import socket from "@client/requests/socketHandler";
-import {
-	Card,
-	CardContent,
-} from "@client/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@client/components/ui/tabs";
-import type { DatabaseGame, GameState } from "@memory-game/common";
-import CreateGameDialog from "./components/create-game-dialog";
+import type { DashboardStatistics, GameState } from "@memory-game/common";
 import { GameCard } from "./components/game-card";
-import { Clock, Gamepad2, Star, Trophy, Users } from "lucide-react";
-import { HighScoreCard } from "./components/highest-score-card";
+import { Gamepad2 } from "lucide-react";
 import DashboardStats from "./components/dashboard-stats";
-
-interface DashboardStatistics {
-	highestScoreGame: DatabaseGame;
-	gamesCount: number;
-}
 
 export default function Home() {
 	const [games, setGames] = useState<GameState[]>([]);
 	const [onlineUsers, setOnlineUsers] = useState(0);
 	const [dashboardStatistics, setDashboardStatistics] = useState<DashboardStatistics | null>(null);
-	const [activeTab, setActiveTab] = useState("all")
 
 	useEffect(() => {
-		socket.emit("get-games");
-		socket.emit("get-dashboard-statistics");
-	}, []);
-
-	useEffect(() => {
-		const setGamesData = (games: GameState[]) => {
-			setGames(games);
+		const handleUserCount = ({ count }: { count: number }) => setOnlineUsers(count);
+		const requestData = () => {
+			socket.emit("get-games");
+			socket.emit("get-dashboard-statistics");
 		};
 
-		socket.on("dashboard-statistics", (statistics: DashboardStatistics) => {
-			setDashboardStatistics(statistics);
-		});
-		socket.on("games", setGamesData);
-		socket.on("user-count", ({ count }: { count: number }) => {
-			setOnlineUsers(count);
-		});
+		socket.on("dashboard-statistics", setDashboardStatistics);
+		socket.on("games", setGames);
+		socket.on("user-count", handleUserCount);
+		socket.on("connect", requestData);
+		if (socket.connected) {
+			requestData();
+		}
 
 		return () => {
-			socket.off("games");
-			socket.off("user-count");
-			socket.off("dashboard-statistics");
+			socket.off("dashboard-statistics", setDashboardStatistics);
+			socket.off("games", setGames);
+			socket.off("user-count", handleUserCount);
+			socket.off("connect", requestData);
 		};
 	}, []);
 
@@ -60,12 +46,10 @@ export default function Home() {
 					</div>
 					<p className="text-lg text-purple-400">Fun memory games for kids!</p>
 				</header>
-				{dashboardStatistics ?
-					<div className="flex flex-col md:flex-row md:justify-between items-center mb-6 gap-4">
-						<DashboardStats onlineUsers={onlineUsers} dashboardStatistics={dashboardStatistics} />
-					</div> :
-					null}
-				<Tabs defaultValue="all" className="mb-6" onValueChange={setActiveTab}>
+				<div className="flex flex-col md:flex-row md:justify-between items-center mb-6 gap-4">
+					<DashboardStats onlineUsers={onlineUsers} dashboardStatistics={dashboardStatistics} />
+				</div>
+				<Tabs defaultValue="all" className="mb-6">
 					<TabsList className="bg-purple-100">
 						<TabsTrigger value="all" className="data-[state=active]:bg-purple-600 data-[state=active]:text-white">
 							All Games

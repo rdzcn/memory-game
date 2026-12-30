@@ -1,21 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
-import {
-	Dialog,
-	DialogTrigger,
-	DialogContent,
-	DialogHeader,
-	DialogTitle,
-} from "@client/components/ui/dialog";
 import { Input } from "@client/components/ui/input";
 import { Label } from "@client/components/ui/label";
 import { Button } from "@client/components/ui/button";
 import socket from "@client/requests/socketHandler";
-import type { GameState, PlayMode } from "@memory-game/common";
+import { savePlayerToken } from "@client/app/utils/player-token";
+import type { PlayerCredentials, PlayMode } from "@memory-game/common";
 import { RadioGroup, RadioGroupItem } from "@client/components/ui/radio-group";
 
 type FormData = {
@@ -36,22 +30,26 @@ export default function CreateGameDialog() {
 	} = useForm<FormData>({ defaultValues: { cardCount: 12, playMode: "single-player" } });
 	const router = useRouter();
 
-	const onSubmit = async (data: FormData) => {
-		console.log("Form submitted", data);
+	useEffect(() => {
+		const handleGameCreated = ({ gameId, playerId, token }: PlayerCredentials) => {
+			savePlayerToken(playerId, token);
+			router.push(`/game/${gameId}?playerId=${playerId}`);
+		};
+		const handleError = ({ message }: { message: string }) => setError(message);
+
+		socket.on("game-created", handleGameCreated);
+		socket.on("error", handleError);
+
+		return () => {
+			socket.off("game-created", handleGameCreated);
+			socket.off("error", handleError);
+		};
+	}, [router]);
+
+	const onSubmit = (data: FormData) => {
+		setError("");
 		socket.emit("create-game", data);
-
-		socket.once("game-created", (game: GameState) => {
-			console.log("Game created", game);
-			router.push(`/game/${game.id}?playerId=${game.players[0].id}`);
-			setOpen(false);
-		});
-
-		socket.once("error", ({ message }) => {
-			setError(message);
-		});
 	};
-
-
 
 	return (
 		<>
@@ -118,6 +116,7 @@ export default function CreateGameDialog() {
 							</div>
 						</RadioGroup>
 					</div>
+					{error && <p className="text-red-500 text-sm">{error}</p>}
 					<Button type="submit" className="w-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white font-medium py-2 h-9 rounded-lg transition-all duration-200">
 						Create Game
 					</Button>

@@ -1,56 +1,52 @@
 import crypto from "node:crypto";
-import type {
-	Card,
-	CardData,
-	GameState,
-	Player,
-	PlayMode,
+import {
+	CARD_VALUES,
+	type Card,
+	type GameState,
+	type Player,
+	type PlayMode,
 } from "@memory-game/common";
-import { saveGame } from "@memory-game/database";
 
 type GameStatus = "waiting" | "playing" | "finished";
 
-const cardData: CardData[] = [
-	{ id: 0, value: "bulbasaur" },
-	{ id: 1, value: "caterpie" },
-	{ id: 2, value: "chansey" },
-	{ id: 3, value: "charmander" },
-	{ id: 4, value: "clefairy" },
-	{ id: 5, value: "cubone" },
-	{ id: 6, value: "farfetchd" },
-	{ id: 7, value: "squirtle" },
-	{ id: 8, value: "hitmonchan" },
-	{ id: 9, value: "scyther" },
-	{ id: 10, value: "seadra" },
-	{ id: 11, value: "weezing" },
-	{ id: 12, value: "tentacruel" },
-	{ id: 13, value: "graveler" },
-	{ id: 14, value: "golem" },
-	{ id: 15, value: "ponyta" },
-	{ id: 16, value: "slowpoke" },
-	{ id: 17, value: "cloyster" },
-	{ id: 18, value: "drowzee" },
-	{ id: 19, value: "lickitung" },
-	{ id: 20, value: "rhydon" },
-	{ id: 21, value: "goldeen" },
-	{ id: 22, value: "starmie" },
-	{ id: 23, value: "mr-mime" },
-];
+/** A card as the server knows it, including its secret value. */
+interface BoardCard extends Card {
+	value: string;
+}
+
+/** Everything needed to restore a game. Contains secrets, never send it out. */
+export interface StoredGame
+	extends Omit<GameState, "cards" | "flippedCards" | "lastFlippedCard"> {
+	cards: BoardCard[];
+	flippedCards: BoardCard[];
+	lastFlippedCard?: BoardCard;
+	playerTokens?: Record<string, string>;
+}
+
+const shuffle = <T>(items: readonly T[]): T[] => {
+	const shuffled = [...items];
+	for (let i = shuffled.length - 1; i > 0; i--) {
+		const j = crypto.randomInt(i + 1);
+		[shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+	}
+	return shuffled;
+};
 
 export class Game {
 	private id: string;
 	private players: Player[];
-	private flippedCards: Card[];
+	private playerTokens = new Map<string, string>();
+	private flippedCards: BoardCard[];
 	private currentTurn: string;
 	private status: GameStatus;
 	private title: string;
-	private cards: Card[];
+	private cards: BoardCard[];
 	private cardCount: number;
 	private createdAt: number;
 	private gameScore: number;
 	private startedAt?: number;
 	private finishedAt?: number;
-	private lastFlippedCard?: Card;
+	private lastFlippedCard?: BoardCard;
 	private winner?: Player;
 	private totalMoves: number;
 	private playMode: PlayMode;
@@ -79,50 +75,23 @@ export class Game {
 		this.playMode = playMode;
 	}
 
-	private initializeCards(): Card[] {
-		function swap<T>(array: T[], i: number, j: number) {
-			const temp = array[i];
-			array[i] = array[j];
-			array[j] = temp;
-		}
+	private initializeCards(): BoardCard[] {
+		const values = shuffle(CARD_VALUES).slice(0, this.cardCount);
 
-		function shuffleCards<T>(array: T[]): T[] {
-			const shuffled = [...array];
-			for (let i = shuffled.length; i > 0; i--) {
-				const randomIndex = Math.floor(Math.random() * i);
-				const currIndex = i - 1;
-				swap(shuffled, currIndex, randomIndex);
-			}
-			return shuffled;
-		}
-
-		// Create pairs of cards and add game-specific properties
-		const cards: Card[] = [];
-		let id = 0;
-
-		const selectedCards = [...cardData].sort(() => Math.random() - 0.5);
-		const finalCardData = selectedCards.slice(0, this.cardCount);
-
-		// Create two of each card
-		for (const baseCard of finalCardData) {
-			for (let i = 0; i < 2; i++) {
-				cards.push({
-					id: id++,
-					value: baseCard.value,
-					isFlipped: false,
-					isMatched: false,
-				});
-			}
-		}
-
-		// Shuffle the cards
-		return shuffleCards(cards);
+		// Ids are assigned after shuffling, otherwise they would reveal the pairs
+		return shuffle([...values, ...values]).map((value, id) => ({
+			id,
+			value,
+			isFlipped: false,
+			isMatched: false,
+		}));
 	}
 
-	public restoreState(state: GameState): void {
+	public restoreState(state: StoredGame): void {
 		// Restore basic properties
 		this.id = state.id;
 		this.players = state.players;
+		this.playerTokens = new Map(Object.entries(state.playerTokens ?? {}));
 		this.currentTurn = state.currentTurn;
 		this.status = state.status;
 		this.title = state.title;
@@ -144,15 +113,20 @@ export class Game {
 			this.cards = this.initializeCards();
 		}
 
-		// Reset game-specific properties if in waiting state
-		if (this.status === "waiting") {
-			this.lastFlippedCard = undefined;
-			this.winner = undefined;
-			this.resetCards();
-		}
-
 		// Validate the restored state
 		this.validateState();
+
+		if (this.status === "waiting") {
+			this.resetBoard();
+		}
+
+		// Deserialized cards are copies, point them back at the board
+		const findCard = (card?: BoardCard) =>
+			card && this.cards.find((c) => c.id === card.id);
+		this.lastFlippedCard = findCard(this.lastFlippedCard);
+		this.flippedCards = this.flippedCards
+			.map(findCard)
+			.filter((c): c is BoardCard => c !== undefined);
 	}
 
 	private validateState(): void {
@@ -268,21 +242,16 @@ export class Game {
 		return Math.round(score);
 	}
 
-	private async saveFinishedGame(): Promise<void> {
-		console.log("Saving finished game to database...");
-		try {
-			await saveGame(this.getState());
-		} catch (error) {
-			console.error("Error saving game:", error);
-		}
-	}
-
-	public addPlayer(player: Player): boolean {
-		if (this.players.length >= 2) {
-			return false;
+	/** Returns the player's id and secret token, or null if the game is full. */
+	public addPlayer(name: string): { playerId: string; token: string } | null {
+		if (this.status !== "waiting" || this.players.length >= 2) {
+			return null;
 		}
 
+		const player = { id: crypto.randomUUID(), name, score: 0 };
+		const token = crypto.randomUUID();
 		this.players.push(player);
+		this.playerTokens.set(player.id, token);
 
 		// If this is the first player, set them as current turn
 		if (this.players.length === 1) {
@@ -295,17 +264,30 @@ export class Game {
 			this.status = "playing";
 		}
 
-		return true;
+		return { playerId: player.id, token };
 	}
 
-	public removePlayer(playerId: string): void {
-		this.players = this.players.filter((p) => p.id !== playerId);
+	/** Player ids are public, only the token proves who is sending. */
+	public isAuthorized(playerId: string, token: string): boolean {
+		return (
+			typeof token === "string" && this.playerTokens.get(playerId) === token
+		);
+	}
 
-		// If we're down to 1 or 0 players, reset the game state
-		if (this.players.length < 2) {
-			this.status = "waiting";
-			this.startedAt = undefined;
+	public removePlayer(playerId: string): boolean {
+		// Finished games keep their players, they are part of the result
+		if (
+			this.status === "finished" ||
+			!this.players.some((p) => p.id === playerId)
+		) {
+			return false;
 		}
+
+		this.players = this.players.filter((p) => p.id !== playerId);
+		this.playerTokens.delete(playerId);
+		this.status = "waiting";
+		this.resetBoard();
+		return true;
 	}
 
 	public flipCard({ playerId, id }: { playerId: string; id: number }): boolean {
@@ -319,6 +301,7 @@ export class Game {
 		if (
 			this.status !== "playing" ||
 			this.currentTurn !== playerId ||
+			this.flippedCards.length >= 2 || // Waiting for the turn to switch
 			this.cards[cardIndex].isFlipped ||
 			this.cards[cardIndex].isMatched
 		) {
@@ -355,20 +338,26 @@ export class Game {
 			if (this.cards.every((c) => c.isMatched)) {
 				this.status = "finished";
 				this.finishedAt = Date.now();
-				this.winner = this.players.reduce((a, b) =>
-					a.score > b.score ? a : b,
-				);
+				const topScore = Math.max(...this.players.map((p) => p.score));
+				const leaders = this.players.filter((p) => p.score === topScore);
+				this.winner = leaders.length === 1 ? leaders[0] : undefined;
 				this.gameScore = this.calculateGameScore();
-
-				// save the game in the database
-				this.saveFinishedGame();
 			}
 		}
 		this.lastFlippedCard = undefined;
 		return true;
 	}
 
-	switchTurn(): void {
+	switchTurn(playerId: string): boolean {
+		// Only valid while two unmatched cards are face up
+		if (
+			this.status !== "playing" ||
+			this.currentTurn !== playerId ||
+			this.flippedCards.length !== 2
+		) {
+			return false;
+		}
+
 		const currentPlayerIndex = this.players.findIndex(
 			(p) => p.id === this.currentTurn,
 		);
@@ -381,24 +370,55 @@ export class Game {
 			}
 		}
 		this.flippedCards = [];
+		return true;
 	}
 
-	private resetCards(): void {
+	private resetBoard(): void {
 		this.cards = this.initializeCards();
+		this.flippedCards = [];
 		this.lastFlippedCard = undefined;
+		this.winner = undefined;
+		this.startedAt = undefined;
+		this.finishedAt = undefined;
+		this.totalMoves = 0;
+		this.gameScore = 0;
+		this.currentTurn = this.players[0]?.id ?? "";
+		for (const player of this.players) {
+			player.score = 0;
+		}
 	}
 
+	/** The public state, values of face-down cards are hidden. */
 	public getState(): GameState {
+		return {
+			...this.getSharedState(),
+			cards: this.cards.map((card) =>
+				card.isFlipped || card.isMatched ? card : { ...card, value: null },
+			),
+			flippedCards: this.flippedCards,
+			lastFlippedCard: this.lastFlippedCard,
+		};
+	}
+
+	/** The complete state for persistence, must never reach a client. */
+	public serialize(): StoredGame {
+		return {
+			...this.getSharedState(),
+			cards: this.cards,
+			flippedCards: this.flippedCards,
+			lastFlippedCard: this.lastFlippedCard,
+			playerTokens: Object.fromEntries(this.playerTokens),
+		};
+	}
+
+	private getSharedState() {
 		return {
 			id: this.id,
 			players: this.players,
-			flippedCards: this.flippedCards,
 			currentTurn: this.currentTurn,
 			status: this.status,
-			lastFlippedCard: this.lastFlippedCard,
 			winner: this.winner,
 			title: this.title,
-			cards: this.cards,
 			cardCount: this.cardCount,
 			createdAt: this.createdAt,
 			startedAt: this.startedAt,

@@ -1,5 +1,4 @@
-import type { DatabaseGame, GameState } from "@memory-game/common"
-import { Star } from "lucide-react"
+import type { DatabaseGame } from "@memory-game/common"
 import { calculateRawDuration } from "../utils"
 import { Badge } from "@client/components/ui/badge"
 
@@ -22,8 +21,7 @@ const getDifficultyLabel = (cardCount: number) => {
 
 export function HighScoreCard({ game }: HighScoreCardProps) {
 	const { gameScore, winnerId, totalMoves, startedAt, finishedAt } = game
-	console.log("Hishest Score Card", game)
-	const winnerName = game.players.find((player) => player.id === winnerId)?.name;
+	const winnerName = game.players.find((player) => player.id === winnerId)?.name ?? "Draw";
 	const difficultyLevel = getDifficultyLabel(game.cardCount);
 	return (
 		<>
