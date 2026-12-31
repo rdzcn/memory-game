@@ -16,6 +16,7 @@ import { Button } from "@client/components/ui/button";
 import socket from "@client/requests/socketHandler";
 import { savePlayerToken } from "@client/app/utils/player-token";
 import type { PlayerCredentials } from "@memory-game/common";
+import { FormError } from "./form-error";
 
 type FormData = {
 	username: string;
@@ -58,25 +59,26 @@ export default function JoinGameDialog({ gameId }: { gameId: string }) {
 	return (
 		<Dialog open={open} onOpenChange={setOpen}>
 			<DialogTrigger asChild>
-				<Button>Join Game</Button>
+				<Button className="w-full">Join Game</Button>
 			</DialogTrigger>
-			<DialogContent>
+			<DialogContent aria-describedby={undefined}>
 				<DialogHeader>
 					<DialogTitle>Join Game</DialogTitle>
 				</DialogHeader>
-				<form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+				<form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
 					<div className="space-y-2">
-						<Label htmlFor="username">Your Username</Label>
+						<Label htmlFor="username">Your player name</Label>
 						<Input
 							id="username"
-							{...register("username", { required: "Username is required" })}
+							maxLength={50}
+							{...register("username", { required: "Player name is required" })}
 						/>
-						{errors.username && (
-							<p className="text-red-500 text-sm">{errors.username.message}</p>
-						)}
+						<FormError message={errors.username?.message} />
 					</div>
-					{error && <p className="text-red-500 text-sm">{error}</p>}
-					<Button type="submit">Join Game</Button>
+					<FormError message={error} />
+					<Button type="submit" className="w-full">
+						Join Game
+					</Button>
 				</form>
 			</DialogContent>
 		</Dialog>

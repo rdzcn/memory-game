@@ -2,60 +2,51 @@
 @tailwind components;
 @tailwind utilities;
 
-body {
-	font-family: Arial, Helvetica, sans-serif;
-}
-
-@layer utilities {
-	.text-balance {
-		text-wrap: balance;
-	}
-}
-
 @layer base {
+	/* RGB channels, so that Tailwind opacity modifiers keep working */
 	:root {
-		--background: 0 0% 100%;
-		--foreground: 222.2 84% 4.9%;
-		--card: 0 0% 100%;
-		--card-foreground: 222.2 84% 4.9%;
-		--popover: 0 0% 100%;
-		--popover-foreground: 222.2 84% 4.9%;
-		--primary: 262.1 83.3% 57.8%;
-		--primary-foreground: 210 40% 98%;
-		--secondary: 210 40% 96.1%;
-		--secondary-foreground: 222.2 47.4% 11.2%;
-		--muted: 210 40% 96.1%;
-		--muted-foreground: 215.4 16.3% 46.9%;
-		--accent: 210 40% 96.1%;
-		--accent-foreground: 222.2 47.4% 11.2%;
-		--destructive: 0 84.2% 60.2%;
-		--destructive-foreground: 210 40% 98%;
-		--border: 214.3 31.8% 91.4%;
-		--input: 214.3 31.8% 91.4%;
-		--ring: 262.1 83.3% 57.8%;
-		--radius: 0.5rem;
+		--background: 255 255 255;
+		--foreground: 28 26 37;
+		--card: 248 247 252;
+		--card-foreground: 28 26 37;
+		--popover: 248 247 252;
+		--popover-foreground: 28 26 37;
+		--primary: 108 71 255;
+		--primary-foreground: 255 255 255;
+		--secondary: 235 230 245;
+		--secondary-foreground: 28 26 37;
+		--muted: 235 230 245;
+		--muted-foreground: 72 69 86;
+		--accent: 241 235 255;
+		--accent-foreground: 83 35 230;
+		--destructive: 255 218 214;
+		--destructive-foreground: 147 0 10;
+		--success: 87 251 223;
+		--success-foreground: 0 83 72;
+		--warning: 255 222 168;
+		--warning-foreground: 65 45 0;
+		--score: 111 78 0;
+		--online: 0 107 93;
+		--border: 28 26 37;
+		--divider: 201 195 217;
+		--input: 28 26 37;
+		--ring: 108 71 255;
+		--radius: 0.75rem;
 	}
 
-	.dark {
-		--background: 222.2 84% 4.9%;
-		--foreground: 210 40% 98%;
-		--card: 222.2 84% 4.9%;
-		--card-foreground: 210 40% 98%;
-		--popover: 222.2 84% 4.9%;
-		--popover-foreground: 210 40% 98%;
-		--primary: 262.1 83.3% 57.8%;
-		--primary-foreground: 210 40% 98%;
-		--secondary: 217.2 32.6% 17.5%;
-		--secondary-foreground: 210 40% 98%;
-		--muted: 217.2 32.6% 17.5%;
-		--muted-foreground: 215 20.2% 65.1%;
-		--accent: 217.2 32.6% 17.5%;
-		--accent-foreground: 210 40% 98%;
-		--destructive: 0 62.8% 30.6%;
-		--destructive-foreground: 210 40% 98%;
-		--border: 217.2 32.6% 17.5%;
-		--input: 217.2 32.6% 17.5%;
-		--ring: 262.1 83.3% 57.8%;
+	* {
+		@apply border-border;
+	}
+
+	body {
+		@apply bg-background text-foreground;
+	}
+}
+
+@layer components {
+	/* Raised controls sink into their shadow when pressed */
+	.pressable {
+		@apply shadow-hard-sm transition-[transform,box-shadow,background-color] duration-100 active:translate-x-[3px] active:translate-y-[3px] active:shadow-none;
 	}
 }
 
@@ -74,14 +65,5 @@ body {
 
 	.rotate-y-180 {
 		transform: rotateY(180deg);
-	}
-}
-
-@layer base {
-	* {
-		@apply border-border;
-	}
-	body {
-		@apply bg-background text-foreground;
 	}
 }

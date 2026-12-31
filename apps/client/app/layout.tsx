@@ -1,38 +1,26 @@
 import type { Metadata } from "next";
-import localFont from "next/font/local";
+import "@fontsource/silkscreen/700.css";
+import "@fontsource/pt-sans/400.css";
+import "@fontsource/pt-sans/700.css";
+import "@fontsource/cousine/400.css";
 import "./globals.css";
 
-const geistSans = localFont({
-  src: "./fonts/GeistVF.woff",
-  variable: "--font-geist-sans",
-  weight: "100 900",
-});
-const geistMono = localFont({
-  src: "./fonts/GeistMonoVF.woff",
-  variable: "--font-geist-mono",
-  weight: "100 900",
-});
-
 export const metadata: Metadata = {
-  title: "Online memory card game",
-  description: "Online memory card game",
-  appleWebApp: {
-    title: "Happy memories",
-  },
+	title: "Memory Game Central",
+	description: "Fun memory games for kids!",
+	appleWebApp: {
+		title: "Memory Game",
+	},
 };
 
 export default function RootLayout({
-  children,
+	children,
 }: Readonly<{
-  children: React.ReactNode;
+	children: React.ReactNode;
 }>) {
-  return (
-    <html lang="en">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
-        {children}
-      </body>
-    </html>
-  );
+	return (
+		<html lang="en">
+			<body className="font-sans antialiased">{children}</body>
+		</html>
+	);
 }

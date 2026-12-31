@@ -2,14 +2,24 @@
 
 import { useEffect, useState } from "react";
 import socket from "@client/requests/socketHandler";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@client/components/ui/tabs";
+import { Badge } from "@client/components/ui/badge";
+import {
+	Tabs,
+	TabsContent,
+	TabsList,
+	TabsTrigger,
+} from "@client/components/ui/tabs";
 import type { DashboardStatistics, GameState } from "@memory-game/common";
-import { GameCard } from "./components/game-card";
-import { Gamepad2 } from "lucide-react";
+import CreateGameDialog from "./components/create-game-dialog";
 import DashboardStats from "./components/dashboard-stats";
+import { GameCard } from "./components/game-card";
+import { PageHeader } from "./components/page-header";
+
+type Filter = "all" | "progress" | "finished";
 
 export default function Home() {
 	const [games, setGames] = useState<GameState[]>([]);
+	const [filter, setFilter] = useState<Filter>("all");
 	const [onlineUsers, setOnlineUsers] = useState(0);
 	const [dashboardStatistics, setDashboardStatistics] = useState<DashboardStatistics | null>(null);
 
@@ -36,61 +46,62 @@ export default function Home() {
 		};
 	}, []);
 
+	const visibleGames = games
+		.filter(
+			({ status }) =>
+				filter === "all" || (filter === "finished") === (status === "finished"),
+		)
+		.sort((a, b) => b.createdAt - a.createdAt);
+
 	return (
-		<div className="min-h-screen bg-gradient-to-b from-purple-50 to-white">
-			<div className="container py-4 md:py-8 px-4 md:px-8 ">
-				<header className="mb-8 text-center">
-					<div className="flex items-center justify-center mb-2">
-						<Gamepad2 className="h-10 w-10 text-purple-600 mr-2" />
-						<h1 className="text-4xl font-bold text-purple-600">Memory Game Central</h1>
+		<div className="min-h-screen">
+			<PageHeader
+				title="Memory Game Central"
+				subtitle="Fun memory games for kids!"
+			>
+				<CreateGameDialog />
+			</PageHeader>
+			<main className="mx-auto max-w-[1400px] px-4 py-8 sm:px-6">
+				<DashboardStats
+					onlineUsers={onlineUsers}
+					dashboardStatistics={dashboardStatistics}
+				/>
+				<Tabs
+					value={filter}
+					onValueChange={(value) => setFilter(value as Filter)}
+					className="mt-10"
+				>
+					<div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+						<h2 className="flex items-center gap-2 font-display text-lg font-bold">
+							Recent Matches
+							<Badge
+								variant="secondary"
+								className="min-w-[26px] justify-center font-sans"
+							>
+								{visibleGames.length}
+							</Badge>
+						</h2>
+						<TabsList>
+							<TabsTrigger value="all">All Games</TabsTrigger>
+							<TabsTrigger value="progress">In Progress</TabsTrigger>
+							<TabsTrigger value="finished">Finished</TabsTrigger>
+						</TabsList>
 					</div>
-					<p className="text-lg text-purple-400">Fun memory games for kids!</p>
-				</header>
-				<div className="flex flex-col md:flex-row md:justify-between items-center mb-6 gap-4">
-					<DashboardStats onlineUsers={onlineUsers} dashboardStatistics={dashboardStatistics} />
-				</div>
-				<Tabs defaultValue="all" className="mb-6">
-					<TabsList className="bg-purple-100">
-						<TabsTrigger value="all" className="data-[state=active]:bg-purple-600 data-[state=active]:text-white">
-							All Games
-						</TabsTrigger>
-						<TabsTrigger value="progress" className="data-[state=active]:bg-purple-600 data-[state=active]:text-white">
-							In Progress
-						</TabsTrigger>
-						<TabsTrigger value="finished" className="data-[state=active]:bg-purple-600 data-[state=active]:text-white">
-							Finished
-						</TabsTrigger>
-					</TabsList>
-
-					<TabsContent value="all" className="mt-4">
-						<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-							{games.map((game) => (
-								<GameCard key={game.id} game={game} />
-							))}
-						</div>
-					</TabsContent>
-
-					<TabsContent value="progress" className="mt-4">
-						<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-							{games
-								.filter((g) => g.status === "waiting" || g.status === "playing")
-								.map((game) => (
+					<TabsContent value={filter} className="mt-0">
+						{visibleGames.length > 0 ? (
+							<div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+								{visibleGames.map((game) => (
 									<GameCard key={game.id} game={game} />
 								))}
-						</div>
-					</TabsContent>
-
-					<TabsContent value="finished" className="mt-4">
-						<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-							{games
-								.filter((g) => g.status === "finished")
-								.map((game) => (
-									<GameCard key={game.id} game={game} />
-								))}
-						</div>
+							</div>
+						) : (
+							<p className="rounded-xl border-2 border-dashed border-divider px-6 py-16 text-center text-muted-foreground">
+								No games here yet. Create one to get started!
+							</p>
+						)}
 					</TabsContent>
 				</Tabs>
-			</div>
+			</main>
 		</div>
-	)
+	);
 }

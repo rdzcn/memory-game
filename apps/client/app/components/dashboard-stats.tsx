@@ -1,75 +1,108 @@
-import { Users, Trophy, Star, ArrowUp, Activity } from "lucide-react"
-import { Card, CardContent, CardHeader, CardTitle } from "@client/components/ui/card"
-import { Badge } from "@client/components/ui/badge"
-import CreateGameDialog from "./create-game-dialog"
+import type { ReactNode } from "react";
+import { type LucideIcon, Star, Trophy, Users } from "lucide-react";
+import { Card } from "@client/components/ui/card";
+import { Badge } from "@client/components/ui/badge";
+import { cn } from "@client/lib/utils";
 import type { DashboardStatistics } from "@memory-game/common";
-import { HighScoreCard } from "./highest-score-card";
+import { formatDuration } from "../utils";
+import { DifficultyBadge } from "./game-badges";
+import { Stat } from "./stat";
 
-export default function DashboardStats({ onlineUsers, dashboardStatistics }: { onlineUsers: number, dashboardStatistics: DashboardStatistics | null }) {
+interface StatCardProps {
+	icon: LucideIcon;
+	title: string;
+	badge?: ReactNode;
+	value: ReactNode;
+	iconClassName?: string;
+	valueClassName?: string;
+	children?: ReactNode;
+}
+
+function StatCard({
+	icon: Icon,
+	title,
+	badge,
+	value,
+	iconClassName,
+	valueClassName,
+	children,
+}: StatCardProps) {
 	return (
-		<div className="grid grid-cols-1 md:grid-cols-3 gap-4 w-full">
-			<div className="flex flex-col gap-4">
-				{/* Players Online Card */}
-				<Card className="overflow-hidden border-none shadow-md bg-gradient-to-br from-blue-50 to-blue-100">
-					<CardHeader className="pb-2">
-						<CardTitle className="text-blue-600 flex items-center gap-2 text-lg font-medium">
-							<Users className="h-5 w-5" />
-							Players Online
-						</CardTitle>
-					</CardHeader>
-					<CardContent className="space-y-3">
-						<div className="flex items-center justify-between">
-							<p className="text-4xl font-bold text-blue-700">{onlineUsers}</p>
-							<Badge
-								variant="outline"
-								className="bg-blue-100 text-blue-700 border-blue-200 font-medium flex items-center gap-1"
-							>
-								<ArrowUp className="h-3.5 w-3.5" />
-								Active
-							</Badge>
-						</div>
-					</CardContent>
-				</Card>
-
-				{/* Games Completed Card */}
-				<Card className="overflow-hidden border-none shadow-md bg-gradient-to-br from-purple-50 to-purple-100">
-					<CardHeader className="pb-2">
-						<CardTitle className="text-purple-600 flex items-center gap-2 text-lg font-medium">
-							<Trophy className="h-5 w-5" />
-							Games Completed
-						</CardTitle>
-					</CardHeader>
-					<CardContent className="space-y-3">
-						<div className="flex items-center justify-between">
-							<p className="text-4xl font-bold text-purple-700">{dashboardStatistics?.gamesCount ?? "-"}</p>
-							<Badge
-								variant="outline"
-								className="bg-purple-100 text-purple-700 border-purple-200 font-medium flex items-center gap-1"
-							>
-								<Activity className="h-3.5 w-3.5" />
-								All time
-							</Badge>
-						</div>
-					</CardContent>
-				</Card>
+		<Card className="flex flex-col justify-between gap-4 p-6 lg:min-h-[232px]">
+			<div className="flex min-h-[26px] flex-wrap items-center justify-between gap-2">
+				<h2 className="flex items-center gap-2 text-[15px] font-bold text-muted-foreground">
+					<Icon className={cn("h-4 w-4", iconClassName)} strokeWidth={2.5} aria-hidden />
+					{title}
+				</h2>
+				{badge}
 			</div>
-			{/* Highest Score Card */}
-			<Card className="overflow-hidden border-none shadow-md bg-gradient-to-br from-amber-50 to-amber-100">
-				<CardHeader className="pb-2">
-					<CardTitle className="text-amber-600 flex items-center gap-2 text-lg font-medium">
-						<Star className="h-5 w-5 fill-amber-400 text-amber-400" />
-						Highest Score
-					</CardTitle>
-				</CardHeader>
-				<CardContent className="space-y-3">
-					{dashboardStatistics?.highestScoreGame ? <HighScoreCard game={dashboardStatistics.highestScoreGame} /> : null}
-				</CardContent>
-			</Card>
-			<Card className="overflow-hidden border-none shadow-md bg-gradient-to-br from-green-50 to-green-100">
-				<CardContent className="flex justify-center items-center h-full p-4">
-					<CreateGameDialog />
-				</CardContent>
-			</Card>
-		</div>
-	)
+			<p className={cn("font-display text-[32px] font-bold leading-9", valueClassName)}>
+				{value}
+			</p>
+			{children}
+		</Card>
+	);
+}
+
+interface DashboardStatsProps {
+	onlineUsers: number;
+	dashboardStatistics: DashboardStatistics | null;
+}
+
+export default function DashboardStats({
+	onlineUsers,
+	dashboardStatistics,
+}: DashboardStatsProps) {
+	const best = dashboardStatistics?.highestScoreGame;
+
+	return (
+		<section
+			aria-label="Statistics"
+			className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3"
+		>
+			<StatCard
+				icon={Users}
+				title="Players Online"
+				badge={<Badge variant="success">Active</Badge>}
+				value={onlineUsers}
+				iconClassName="text-online"
+				valueClassName="text-online"
+			/>
+			<StatCard
+				icon={Trophy}
+				title="Games Completed"
+				badge={<Badge variant="secondary">All Time</Badge>}
+				value={dashboardStatistics?.gamesCount ?? "-"}
+				iconClassName="text-accent-foreground"
+			/>
+			<StatCard
+				icon={Star}
+				title="Highest Score"
+				badge={best && <DifficultyBadge cardCount={best.cardCount} />}
+				value={best?.gameScore ?? "-"}
+				iconClassName="text-score"
+				valueClassName="text-score"
+			>
+				{best && (
+					<dl className="grid grid-cols-2 gap-x-4 gap-y-2">
+						<Stat label="Player">
+							{best.players.find(({ id }) => id === best.winnerId)?.name ??
+								"Draw"}
+						</Stat>
+						<Stat label="Total Moves" numeric>
+							{best.totalMoves}
+						</Stat>
+						<Stat label="Duration" numeric>
+							{best.startedAt && best.finishedAt
+								? formatDuration(best.startedAt, best.finishedAt)
+								: "-"}
+						</Stat>
+						<Stat label="Play Mode">
+							{best.players.length === 2 ? "Two players" : "Single player"}
+						</Stat>
+					</dl>
+				)}
+			</StatCard>
+		</section>
+	);
 }

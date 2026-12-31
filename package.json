@@ -27,7 +27,7 @@
 		"@biomejs/biome": "^2.6.12",
 		"turbo": "^2.11.18"
 	},
-	"packageManager": "pnpm@9.15.9",
+	"packageManager": "pnpm@12.31.0",
 	"pnpm": {
 		"overrides": {
 			"@prisma/config>deepmerge-ts": "^8.0.0",

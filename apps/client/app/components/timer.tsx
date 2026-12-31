@@ -1,30 +1,24 @@
-import { useEffect, useState } from "react";
+"use client";
 
-const CountUp = ({
-	startedAt,
-	finishedAt,
-}: { startedAt: number; finishedAt?: number }) => {
-	const [elapsedTime, setElapsedTime] = useState(0);
+import { useEffect, useState } from "react";
+import { formatDuration } from "@client/app/utils";
+
+interface CountUpProps {
+	startedAt?: number;
+	finishedAt?: number;
+}
+
+export default function CountUp({ startedAt, finishedAt }: CountUpProps) {
+	const [now, setNow] = useState(() => Date.now());
+	const isRunning = Boolean(startedAt && !finishedAt);
 
 	useEffect(() => {
-		if (!startedAt) return;
+		if (!isRunning) return;
 
-		const startTime = new Date(startedAt).getTime();
-		const updateTimer = () => {
-			const end = finishedAt ?? Date.now();
-			// Server and client clocks can differ slightly
-			setElapsedTime(Math.max(0, Math.floor((end - startTime) / 1000)));
-		};
-
-		updateTimer();
-		if (finishedAt) return;
-
-		const interval = setInterval(updateTimer, 1000);
-
+		setNow(Date.now());
+		const interval = setInterval(() => setNow(Date.now()), 1000);
 		return () => clearInterval(interval);
-	}, [startedAt, finishedAt]);
+	}, [isRunning]);
 
-	return <div>Elapsed Time: {elapsedTime}s</div>;
-};
-
-export default CountUp;
+	return <>{startedAt ? formatDuration(startedAt, finishedAt ?? now) : "00:00"}</>;
+}

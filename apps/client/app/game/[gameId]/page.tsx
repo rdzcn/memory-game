@@ -7,9 +7,5 @@ export default async function Page({
 }) {
 	const { gameId } = await params;
 
-	return (
-		<div className="grid items-center min-h-screen gap-16 font-[family-name:var(--font-geist-sans)]">
-			<GameBoard key={gameId} gameId={gameId} />
-		</div>
-	);
+	return <GameBoard key={gameId} gameId={gameId} />;
 }

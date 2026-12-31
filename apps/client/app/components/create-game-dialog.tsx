@@ -3,21 +3,40 @@
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useRouter } from "next/navigation";
-import { Plus } from "lucide-react";
+import { CirclePlus } from "lucide-react";
+import {
+	Dialog,
+	DialogContent,
+	DialogHeader,
+	DialogTitle,
+	DialogTrigger,
+} from "@client/components/ui/dialog";
 import { Input } from "@client/components/ui/input";
 import { Label } from "@client/components/ui/label";
 import { Button } from "@client/components/ui/button";
 import socket from "@client/requests/socketHandler";
 import { savePlayerToken } from "@client/app/utils/player-token";
 import type { PlayerCredentials, PlayMode } from "@memory-game/common";
-import { RadioGroup, RadioGroupItem } from "@client/components/ui/radio-group";
+import { FormError } from "./form-error";
+import { OptionGroup } from "./option-group";
 
 type FormData = {
 	gameTitle: string;
 	username: string;
 	cardCount: number;
-	playMode: PlayMode
+	playMode: PlayMode;
 };
+
+const PLAY_MODES = [
+	{ value: "single-player", label: "Single Player" },
+	{ value: "multi-player", label: "Two Players" },
+] as const;
+
+const DIFFICULTIES = [
+	{ value: "12", label: "Easy (12)" },
+	{ value: "16", label: "Medium (16)" },
+	{ value: "24", label: "Hard (24)" },
+] as const;
 
 export default function CreateGameDialog() {
 	const [open, setOpen] = useState(false);
@@ -52,76 +71,56 @@ export default function CreateGameDialog() {
 	};
 
 	return (
-		<>
-			{!open ? <Button type="button" variant="ghost" className="hover:bg-purple-500 hover:text-white" onClick={() => setOpen(true)}>
-				<Plus className="h-6 w-6" />
-				Create a Game
-			</Button> :
-				<form onSubmit={handleSubmit(onSubmit)} className="flex flex-col space-y-4 w-full">
-					<div className="space-y-1">
+		<Dialog open={open} onOpenChange={setOpen}>
+			<DialogTrigger asChild>
+				<Button>
+					<CirclePlus aria-hidden />
+					Create a Game
+				</Button>
+			</DialogTrigger>
+			<DialogContent aria-describedby={undefined}>
+				<DialogHeader>
+					<DialogTitle>Create a Game</DialogTitle>
+				</DialogHeader>
+				<form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+					<div className="space-y-2">
+						<Label htmlFor="gameTitle">Game name</Label>
 						<Input
 							id="gameTitle"
-							placeholder="Enter game name"
-							className="h-8 text-sm border-gray-400"
+							maxLength={50}
 							{...register("gameTitle", { required: "Game name is required" })}
 						/>
-						{errors.gameTitle && (
-							<p className="text-red-500 text-sm">{errors.gameTitle.message}</p>
-						)}
+						<FormError message={errors.gameTitle?.message} />
 					</div>
-					<div className="space-y-1">
+					<div className="space-y-2">
+						<Label htmlFor="username">Your player name</Label>
 						<Input
 							id="username"
-							placeholder="Enter your player name"
-							className="h-8 text-sm border-gray-400"
-							{...register("username", { required: "Username is required" })}
+							maxLength={50}
+							{...register("username", { required: "Player name is required" })}
 						/>
-						{errors.username && (
-							<p className="text-red-500 text-sm">{errors.username.message}</p>
-						)}
+						<FormError message={errors.username?.message} />
 					</div>
-					<div className="flex space-y-1 rounded-lg border border-gray-400 p-1">
-						<RadioGroup
-							defaultValue="single-player"
-							onValueChange={(value: "single-player" | "multi-player") => setValue("playMode", value)}
-							className="flex flex-col md:flex-row md:space-x-2"
-						>
-							<div className="flex items-center space-x-2 p-1 rounded-lg border border-gray-300 hover:bg-purple-200 transition-colors">
-								<RadioGroupItem value="single-player" id="single-player" className="w-4 h-4" />
-								<Label htmlFor="single-player" className="text-sm cursor-pointer">Single Player</Label>
-							</div>
-							<div className="flex items-center space-x-2 p-1 rounded-lg border border-gray-300 hover:bg-purple-200 transition-colors">
-								<RadioGroupItem value="multi-player" id="multi-player" className="w-4 h-4" />
-								<Label htmlFor="multi-player" className="text-sm cursor-pointer">Two Players</Label>
-							</div>
-						</RadioGroup>
-					</div>
-					<div className="flex space-y-1 rounded-lg border border-gray-400 p-1">
-						<RadioGroup
-							defaultValue="12"
-							onValueChange={(value) => setValue("cardCount", Number(value))}
-							className="flex flex-col md:flex-row md:space-x-2"
-						>
-							<div className="flex items-center space-x-2 p-1 rounded-lg border border-gray-300 hover:bg-purple-200 transition-colors">
-								<RadioGroupItem value="12" id="card-12" className="w-4 h-4" />
-								<Label htmlFor="card-12" className="text-sm cursor-pointer">Easy (12)</Label>
-							</div>
-							<div className="flex items-center space-x-2 p-1 rounded-lg border border-gray-300 hover:bg-purple-200 transition-colors">
-								<RadioGroupItem value="16" id="card-16" className="w-4 h-4" />
-								<Label htmlFor="card-16" className="text-sm cursor-pointer">Medium (16)</Label>
-							</div>
-							<div className="flex items-center space-x-2 p-1 rounded-lg border border-gray-300 hover:bg-purple-200 transition-colors">
-								<RadioGroupItem value="24" id="card-24" className="w-4 h-4" />
-								<Label htmlFor="card-24" className="text-sm cursor-pointer">Hard (24)</Label>
-							</div>
-						</RadioGroup>
-					</div>
-					{error && <p className="text-red-500 text-sm">{error}</p>}
-					<Button type="submit" className="w-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white font-medium py-2 h-9 rounded-lg transition-all duration-200">
+					<OptionGroup
+						label="Players"
+						options={PLAY_MODES}
+						defaultValue="single-player"
+						onChange={(value) => setValue("playMode", value)}
+						className="sm:grid-cols-2"
+					/>
+					<OptionGroup
+						label="Difficulty"
+						options={DIFFICULTIES}
+						defaultValue="12"
+						onChange={(value) => setValue("cardCount", Number(value))}
+						className="sm:grid-cols-3"
+					/>
+					<FormError message={error} />
+					<Button type="submit" className="w-full">
 						Create Game
 					</Button>
-				</form>}
-
-		</>
+				</form>
+			</DialogContent>
+		</Dialog>
 	);
 }
