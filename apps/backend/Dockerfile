@@ -18,7 +18,8 @@ COPY packages/common/package.json ./packages/common/
 # Copy workspace configuration files
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 
-RUN corepack enable && corepack prepare pnpm@9.15.9 --activate
+# Uses the pnpm version from "packageManager" in package.json
+RUN npm install -g "$(node -p "require('./package.json').packageManager")"
 
 # Install only production deps
 RUN pnpm install --prod

@@ -9,7 +9,7 @@
 		"lint": "biome lint ."
 	},
 	"dependencies": {
-		"@fontsource/cousine": "^6.0.2",
+		"@fontsource/cousine": "^6.0.1",
 		"@fontsource/pt-sans": "^6.0.0",
 		"@fontsource/silkscreen": "^6.0.0",
 		"@memory-game/common": "workspace:*",
