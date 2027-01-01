@@ -7,20 +7,21 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@client/lib/utils"
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-bold tracking-wide focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-bold italic tracking-wide focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
         default:
-          "pressable border-2 bg-primary text-primary-foreground hover:bg-accent-foreground",
+          "pressable border-2 bg-primary text-primary-foreground",
+        accent: "pressable border-2 bg-accent text-accent-foreground",
         destructive:
-          "pressable border-2 bg-destructive text-destructive-foreground hover:bg-background",
+          "pressable border-2 bg-destructive text-destructive-foreground",
         outline:
-          "pressable border-2 bg-background hover:bg-accent",
+          "pressable border-2 bg-background",
         secondary:
-          "pressable border-2 bg-secondary text-secondary-foreground hover:bg-accent",
-        ghost: "hover:bg-accent hover:text-accent-foreground",
-        link: "text-primary underline-offset-4 hover:underline",
+          "pressable border-2 bg-secondary text-secondary-foreground",
+        ghost: "hover:bg-secondary",
+        link: "text-foreground underline-offset-4 hover:underline",
       },
       size: {
         default: "h-10 px-6",

@@ -72,11 +72,11 @@ export default function Home() {
 					className="mt-10"
 				>
 					<div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-						<h2 className="flex items-center gap-2 font-display text-lg font-bold">
+						<h2 className="flex items-center gap-2 heading text-xl">
 							Recent Matches
 							<Badge
-								variant="secondary"
-								className="min-w-[26px] justify-center font-sans"
+								variant="default"
+								className="min-w-7 justify-center font-sans not-italic"
 							>
 								{visibleGames.length}
 							</Badge>

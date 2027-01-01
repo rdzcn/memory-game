@@ -6,31 +6,30 @@
 	/* RGB channels, so that Tailwind opacity modifiers keep working */
 	:root {
 		--background: 255 255 255;
-		--foreground: 28 26 37;
-		--card: 248 247 252;
-		--card-foreground: 28 26 37;
-		--popover: 248 247 252;
-		--popover-foreground: 28 26 37;
-		--primary: 108 71 255;
-		--primary-foreground: 255 255 255;
-		--secondary: 235 230 245;
-		--secondary-foreground: 28 26 37;
-		--muted: 235 230 245;
-		--muted-foreground: 72 69 86;
-		--accent: 241 235 255;
-		--accent-foreground: 83 35 230;
+		--foreground: 26 27 75;
+		--card: 255 255 255;
+		--card-foreground: 26 27 75;
+		--popover: 255 255 255;
+		--popover-foreground: 26 27 75;
+		--primary: 255 212 38;
+		--primary-foreground: 26 27 75;
+		--secondary: 228 231 245;
+		--secondary-foreground: 26 27 75;
+		--muted: 247 248 253;
+		--muted-foreground: 67 70 112;
+		--accent: 255 59 154;
+		--accent-foreground: 26 27 75;
+		--success: 46 226 255;
+		--success-foreground: 26 27 75;
 		--destructive: 255 218 214;
 		--destructive-foreground: 147 0 10;
-		--success: 87 251 223;
-		--success-foreground: 0 83 72;
-		--warning: 255 222 168;
-		--warning-foreground: 65 45 0;
-		--score: 111 78 0;
-		--online: 0 107 93;
-		--border: 28 26 37;
-		--divider: 201 195 217;
-		--input: 28 26 37;
-		--ring: 108 71 255;
+		--score: 184 13 99;
+		--online: 0 104 121;
+		--trophy: 107 83 0;
+		--border: 26 27 75;
+		--divider: 194 197 224;
+		--input: 26 27 75;
+		--ring: 26 27 75;
 		--radius: 0.75rem;
 	}
 
@@ -44,9 +43,13 @@
 }
 
 @layer components {
+	.heading {
+		@apply font-display font-extrabold italic;
+	}
+
 	/* Raised controls sink into their shadow when pressed */
 	.pressable {
-		@apply shadow-hard-sm transition-[transform,box-shadow,background-color] duration-100 active:translate-x-[3px] active:translate-y-[3px] active:shadow-none;
+		@apply shadow-hard-sm transition-[transform,box-shadow,filter] duration-100 hover:brightness-105 active:translate-y-1 active:shadow-none;
 	}
 }
 

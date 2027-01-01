@@ -136,7 +136,7 @@ export default function GameBoard({ gameId }: GameBoardProps) {
 
 	if (!game) {
 		return (
-			<p className="flex min-h-screen items-center justify-center font-display font-bold">
+			<p className="flex min-h-screen items-center justify-center heading">
 				Loading game...
 			</p>
 		);

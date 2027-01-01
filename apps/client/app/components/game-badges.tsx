@@ -3,13 +3,13 @@ import type { GameStatus } from "@memory-game/common";
 
 const DIFFICULTIES = {
 	12: { label: "Easy", variant: "secondary" },
-	16: { label: "Medium", variant: "warning" },
+	16: { label: "Medium", variant: "accent" },
 	24: { label: "Hard", variant: "destructive" },
 } as const;
 
 const STATUSES = {
 	waiting: { label: "Waiting", variant: "outline" },
-	playing: { label: "In Progress", variant: "accent" },
+	playing: { label: "In Progress", variant: "default" },
 	finished: { label: "Finished", variant: "success" },
 } as const;
 

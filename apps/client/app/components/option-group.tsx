@@ -34,7 +34,7 @@ export function OptionGroup<T extends string>({
 				{options.map((option) => (
 					<Label
 						key={option.value}
-						className="flex h-10 cursor-pointer items-center gap-2 rounded-lg border-2 bg-background px-3 transition-colors hover:bg-accent has-[[data-state=checked]]:bg-accent has-[[data-state=checked]]:text-accent-foreground"
+						className="flex h-10 cursor-pointer items-center gap-2 rounded-full border-2 bg-background px-3 transition-colors hover:bg-secondary has-[[data-state=checked]]:bg-primary"
 					>
 						<RadioGroupItem value={option.value} />
 						{option.label}

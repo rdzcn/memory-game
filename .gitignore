@@ -144,3 +144,4 @@ server-setup.sh
 # Runtime game state
 /data
 apps/backend/data
+/Claude outputs/

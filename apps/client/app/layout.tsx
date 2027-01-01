@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
-import "@fontsource/silkscreen/700.css";
+import "@fontsource/rubik/800-italic.css";
+import "@fontsource/rubik/900-italic.css";
 import "@fontsource/pt-sans/400.css";
+import "@fontsource/pt-sans/400-italic.css";
 import "@fontsource/pt-sans/700.css";
+import "@fontsource/pt-sans/700-italic.css";
 import "@fontsource/cousine/400.css";
 import "./globals.css";
 

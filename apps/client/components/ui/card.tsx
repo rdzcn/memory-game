@@ -17,6 +17,28 @@ const Card = React.forwardRef<
 ))
 Card.displayName = "Card"
 
+const STRIP_COLORS = {
+  primary: "bg-primary",
+  accent: "bg-accent",
+  success: "bg-success",
+} as const
+
+export type StripColor = keyof typeof STRIP_COLORS
+
+/** Colored top edge, the surrounding card has to clip its overflow. */
+const CardStrip = ({
+  color,
+  className,
+}: {
+  color: StripColor
+  className?: string
+}) => (
+  <div
+    aria-hidden
+    className={cn("h-2.5 shrink-0 border-b-2", STRIP_COLORS[color], className)}
+  />
+)
+
 const CardHeader = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
@@ -73,4 +95,4 @@ const CardFooter = React.forwardRef<
 ))
 CardFooter.displayName = "CardFooter"
 
-export { Card, CardHeader, CardFooter, CardTitle, CardDescription, CardContent }
+export { Card, CardStrip, CardHeader, CardFooter, CardTitle, CardDescription, CardContent }

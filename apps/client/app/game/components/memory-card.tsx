@@ -13,7 +13,7 @@ interface MemoryCardProps {
 }
 
 const faceClasses =
-	"absolute inset-0 flex items-center justify-center overflow-hidden rounded-md border-2 shadow-hard-sm backface-hidden sm:rounded-lg";
+	"absolute inset-0 flex items-center justify-center overflow-hidden rounded-lg border-2 shadow-hard-sm backface-hidden sm:rounded-2xl";
 
 export function MemoryCard({
 	card,
@@ -32,7 +32,7 @@ export function MemoryCard({
 			aria-label={`Card ${position}, ${isOpen ? value : "face down"}${isMatched ? ", matched" : ""}`}
 			onClick={() => !disabled && !isOpen && onFlip(id)}
 			className={cn(
-				"perspective-1000 block h-full w-full rounded-lg transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+				"perspective-1000 block h-full w-full rounded-lg sm:rounded-2xl transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
 				disabled || isOpen ? "cursor-default" : "hover:-translate-y-0.5",
 			)}
 		>
@@ -42,7 +42,7 @@ export function MemoryCard({
 				animate={{ rotateY: isOpen ? 180 : 0 }}
 				transition={{ duration: 0.2, ease: "easeOut" }}
 			>
-				<div className={cn(faceClasses, "bg-primary")}>
+				<div className={cn(faceClasses, "bg-success")}>
 					<Image
 						src="/images/pokeball.svg"
 						alt=""
@@ -55,7 +55,7 @@ export function MemoryCard({
 					className={cn(
 						faceClasses,
 						"rotate-y-180",
-						isMatched ? "bg-success" : "bg-background",
+						isMatched ? "bg-primary" : "bg-background",
 					)}
 				>
 					{value && (

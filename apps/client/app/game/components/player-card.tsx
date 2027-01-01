@@ -22,14 +22,14 @@ export function PlayerCard({ player, isActive, isYou }: PlayerCardProps) {
 					{player?.name ?? "Player 2"}
 					{isYou && " (you)"}
 				</p>
-				<div className="mt-1 flex h-[26px] items-center">
+				<div className="mt-1 flex h-7 items-center">
 					{isActive && (
-						<Badge variant="success">{isYou ? "Your Turn" : "Playing"}</Badge>
+						<Badge variant="accent">{isYou ? "Your Turn" : "Playing"}</Badge>
 					)}
-					{!player && <Badge variant="warning">Waiting...</Badge>}
+					{!player && <Badge variant="secondary">Waiting...</Badge>}
 				</div>
 			</div>
-			<p className="font-display text-[32px] font-bold leading-none">
+			<p className="heading text-4xl font-black leading-none">
 				<span className="sr-only">Score: </span>
 				{player?.score ?? 0}
 			</p>

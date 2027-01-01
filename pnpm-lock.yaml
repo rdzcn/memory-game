@@ -248,9 +248,9 @@ importers:
       '@fontsource/pt-sans':
         specifier: ^6.0.0
         version: 6.0.0
-      '@fontsource/silkscreen':
-        specifier: ^6.0.0
-        version: 6.0.0
+      '@fontsource/rubik':
+        specifier: ^6.0.1
+        version: 6.0.1
       '@memory-game/common':
         specifier: workspace:*
         version: link:../../packages/common
@@ -589,8 +589,8 @@ packages:
   '@fontsource/pt-sans@6.0.0':
     resolution: {integrity: sha512-HniKToqIo6b4jzTp4YXjPIU4VWf3DFQNmp0QwBsq6HNaS8H6PZz7VC4a+bZRVLTaLsOaHt+isHOtY0TF6Mplng==}
 
-  '@fontsource/silkscreen@6.0.0':
-    resolution: {integrity: sha512-fws7yriA99hSPJNU//biJsMDw0gWwgkQnJeVJYA1fXYydbANMpDV6sEPtTeOKkxIYHLmGGC9xxyYN2eBARZDoA==}
+  '@fontsource/rubik@6.0.1':
+    resolution: {integrity: sha512-xYbhAUEQTFCfokXFM9I9ldUYMxBsfb9JJSt+sAJCSbNjuBTRvpQ3PqoIUmGFu+L5GcM+EVezgdQqy8VpJbUXvQ==}
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -2347,7 +2347,7 @@ snapshots:
 
   '@fontsource/pt-sans@6.0.0': {}
 
-  '@fontsource/silkscreen@6.0.0': {}
+  '@fontsource/rubik@6.0.1': {}
 
   '@img/colour@1.1.0':
     optional: true

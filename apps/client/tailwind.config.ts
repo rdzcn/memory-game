@@ -13,7 +13,7 @@ const config = {
 		extend: {
 			fontFamily: {
 				sans: ["PT Sans", "sans-serif"],
-				display: ["Silkscreen", "monospace"],
+				display: ["Rubik", "sans-serif"],
 				mono: ["Cousine", "monospace"],
 			},
 			colors: {
@@ -25,25 +25,25 @@ const config = {
 				ring: color("ring"),
 				score: color("score"),
 				online: color("online"),
+				trophy: color("trophy"),
 				primary: colorPair("primary"),
 				secondary: colorPair("secondary"),
 				muted: colorPair("muted"),
 				accent: colorPair("accent"),
 				destructive: colorPair("destructive"),
 				success: colorPair("success"),
-				warning: colorPair("warning"),
 				card: colorPair("card"),
 				popover: colorPair("popover"),
 			},
 			borderRadius: {
-				xl: "calc(var(--radius) + 4px)",
+				xl: "calc(var(--radius) * 2)",
 				lg: "var(--radius)",
 				md: "calc(var(--radius) - 2px)",
 				sm: "calc(var(--radius) - 4px)",
 			},
 			boxShadow: {
-				hard: "4px 4px 0 rgb(var(--border))",
-				"hard-sm": "3px 3px 0 rgb(var(--border))",
+				hard: "0 5px 0 rgb(var(--border))",
+				"hard-sm": "0 4px 0 rgb(var(--border))",
 			},
 		},
 	},

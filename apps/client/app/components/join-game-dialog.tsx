@@ -59,7 +59,9 @@ export default function JoinGameDialog({ gameId }: { gameId: string }) {
 	return (
 		<Dialog open={open} onOpenChange={setOpen}>
 			<DialogTrigger asChild>
-				<Button className="w-full">Join Game</Button>
+				<Button variant="accent" className="w-full">
+					Join Game
+				</Button>
 			</DialogTrigger>
 			<DialogContent aria-describedby={undefined}>
 				<DialogHeader>

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Card } from "@client/components/ui/card";
+import { Card, CardStrip, type StripColor } from "@client/components/ui/card";
 import { Button } from "@client/components/ui/button";
 import type { GameState } from "@memory-game/common";
 import { formatDuration } from "../utils";
@@ -19,7 +19,9 @@ function GameStats({ game }: { game: GameState }) {
 	return (
 		<dl className="grid grid-cols-2 gap-4">
 			<Stat label="Players" numeric>
-				{game.playMode === "multi-player" ? `${players.length}/2` : players.length}
+				{game.playMode === "multi-player"
+					? `${players.length}/2`
+					: players.length}
 			</Stat>
 			{status === "finished" ? (
 				<>
@@ -55,7 +57,7 @@ function GameAction({ game }: { game: GameState }) {
 
 	if (game.status !== "finished" && seat) {
 		return (
-			<Button asChild className="w-full">
+			<Button asChild variant="accent" className="w-full">
 				<Link href={`/game/${game.id}?playerId=${seat.id}`}>Resume Game</Link>
 			</Button>
 		);
@@ -72,21 +74,30 @@ function GameAction({ game }: { game: GameState }) {
 	);
 }
 
+const STRIPS: Record<number, StripColor> = {
+	12: "success",
+	16: "primary",
+	24: "accent",
+};
+
 export function GameCard({ game }: { game: GameState }) {
 	return (
-		<Card className="flex flex-col p-6">
-			<div className="flex items-start justify-between gap-3">
-				<h3 className="min-w-0 break-words font-display text-base font-bold leading-[26px]">
-					{game.title}
-				</h3>
-				<StatusBadge status={game.status} />
-			</div>
-			<div className="mb-6 border-b-2 border-divider pb-4">
-				<DifficultyBadge cardCount={game.cardCount} />
-			</div>
-			<GameStats game={game} />
-			<div className="mt-auto pt-6">
-				<GameAction game={game} />
+		<Card className="flex flex-col overflow-hidden">
+			<CardStrip color={STRIPS[game.cardCount] ?? "primary"} />
+			<div className="flex flex-1 flex-col p-6">
+				<div className="flex items-start justify-between gap-3">
+					<h3 className="min-w-0 break-words heading text-[17px] leading-[26px]">
+						{game.title}
+					</h3>
+					<StatusBadge status={game.status} />
+				</div>
+				<div className="mb-6 border-b-2 border-divider pb-4">
+					<DifficultyBadge cardCount={game.cardCount} />
+				</div>
+				<GameStats game={game} />
+				<div className="mt-auto pt-6">
+					<GameAction game={game} />
+				</div>
 			</div>
 		</Card>
 	);

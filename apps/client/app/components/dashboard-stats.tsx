@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { type LucideIcon, Star, Trophy, Users } from "lucide-react";
-import { Card } from "@client/components/ui/card";
+import { Card, CardStrip, type StripColor } from "@client/components/ui/card";
 import { Badge } from "@client/components/ui/badge";
 import { cn } from "@client/lib/utils";
 import type { DashboardStatistics } from "@memory-game/common";
@@ -9,6 +9,7 @@ import { DifficultyBadge } from "./game-badges";
 import { Stat } from "./stat";
 
 interface StatCardProps {
+	strip: StripColor;
 	icon: LucideIcon;
 	title: string;
 	badge?: ReactNode;
@@ -19,6 +20,7 @@ interface StatCardProps {
 }
 
 function StatCard({
+	strip,
 	icon: Icon,
 	title,
 	badge,
@@ -28,18 +30,25 @@ function StatCard({
 	children,
 }: StatCardProps) {
 	return (
-		<Card className="flex flex-col justify-between gap-4 p-6 lg:min-h-[232px]">
-			<div className="flex min-h-[26px] flex-wrap items-center justify-between gap-2">
-				<h2 className="flex items-center gap-2 text-[15px] font-bold text-muted-foreground">
-					<Icon className={cn("h-4 w-4", iconClassName)} strokeWidth={2.5} aria-hidden />
-					{title}
-				</h2>
-				{badge}
+		<Card className="flex flex-col overflow-hidden lg:min-h-[244px]">
+			<CardStrip color={strip} />
+			<div className="flex flex-1 flex-col justify-between gap-4 p-6">
+				<div className="flex min-h-7 flex-wrap items-center justify-between gap-2">
+					<h2 className="flex items-center gap-2 text-[15px] font-bold text-muted-foreground">
+						<Icon
+							className={cn("h-4 w-4", iconClassName)}
+							strokeWidth={2.5}
+							aria-hidden
+						/>
+						{title}
+					</h2>
+					{badge}
+				</div>
+				<p className={cn("heading text-4xl font-black leading-9", valueClassName)}>
+					{value}
+				</p>
+				{children}
 			</div>
-			<p className={cn("font-display text-[32px] font-bold leading-9", valueClassName)}>
-				{value}
-			</p>
-			{children}
 		</Card>
 	);
 }
@@ -61,21 +70,23 @@ export default function DashboardStats({
 			className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3"
 		>
 			<StatCard
+				strip="success"
 				icon={Users}
 				title="Players Online"
 				badge={<Badge variant="success">Active</Badge>}
 				value={onlineUsers}
 				iconClassName="text-online"
-				valueClassName="text-online"
 			/>
 			<StatCard
+				strip="primary"
 				icon={Trophy}
 				title="Games Completed"
-				badge={<Badge variant="secondary">All Time</Badge>}
+				badge={<Badge>All Time</Badge>}
 				value={dashboardStatistics?.gamesCount ?? "-"}
-				iconClassName="text-accent-foreground"
+				iconClassName="text-trophy"
 			/>
 			<StatCard
+				strip="accent"
 				icon={Star}
 				title="Highest Score"
 				badge={best && <DifficultyBadge cardCount={best.cardCount} />}
